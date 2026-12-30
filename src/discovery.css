@@ -1,0 +1,418 @@
+.discovery {
+  min-height: 100vh;
+  background: linear-gradient(#f8f8ff, #fdfdff);
+}
+.work-head nav {
+  gap: 20px;
+}
+.work-head nav > * {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #6d7189;
+}
+.work-head nav .active {
+  color: var(--accent);
+  background: #eeeaff;
+}
+.work-head nav button {
+  color: inherit;
+}
+.discovery main {
+  padding: 20px 2.1% 32px;
+  max-width: 1800px;
+  margin: auto;
+}
+.work-title {
+  margin-bottom: 18px;
+}
+.work-title h1 {
+  font-size: 1.75rem;
+  margin: 6px 0;
+}
+.work-title select {
+  width: auto;
+  padding: 9px;
+  font-size: 0.92rem;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.board .stack {
+  gap: 14px;
+}
+.board .panel {
+  overflow: hidden;
+}
+.card-head {
+  padding: 16px 17px;
+  border-bottom: 1px solid #edeef7;
+}
+.card-head > div {
+  flex: 1;
+}
+.card-head h2 {
+  font-family: inherit;
+  font-size: 1.22rem;
+  font-weight: 760;
+}
+.card-head p {
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+.card-head .tile {
+  border-radius: 50%;
+}
+.request {
+  display: flex;
+  flex-direction: column;
+}
+.request-content {
+  padding: 20px 18px;
+  max-height: 74vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.request-content small {
+  display: block;
+}
+.request-content > p {
+  background: linear-gradient(140deg, #f4f1ff, #edeaff);
+  white-space: pre-wrap;
+  padding: 18px;
+  color: #1a1e36;
+  border-radius: 4px 15px 15px;
+  margin: 13px 0 10px 34px;
+  line-height: 1.62;
+}
+.request .avatar {
+  background: #e6e1ff;
+  color: var(--accent);
+  font-weight: 650;
+}
+.request form {
+  margin: auto 16px 16px;
+  border: 1px solid #ccd0e5;
+  border-radius: 13px;
+  padding: 12px;
+}
+.request form:focus-within {
+  border-color: var(--accent);
+}
+.request form textarea {
+  border: 0;
+  outline: 0;
+  padding: 0;
+  resize: vertical;
+}
+.request form .btn {
+  min-height: 33px;
+  padding: 8px 11px;
+}
+.group {
+  margin: 10px;
+  border-radius: 13px;
+  padding: 10px;
+  background: var(--bg);
+  --bg: #ecf9f0;
+  --fg: #11804a;
+}
+.group1 {
+  --bg: #fff7e6;
+  --fg: #ad5b09;
+}
+.group2 {
+  --bg: #fff0f1;
+  --fg: #c43449;
+}
+.group .row {
+  margin: 0 4px 8px;
+  gap: 9px;
+}
+.group .row svg,
+.requirement > svg:first-child {
+  color: var(--fg);
+  width: 22px;
+  height: 22px;
+}
+.group .row > b {
+  margin-left: auto;
+  color: var(--fg);
+  background: #ffffffab;
+  min-width: 26px;
+  text-align: center;
+  padding: 4px;
+  border-radius: 15px;
+  font-size: 0.9rem;
+}
+.group small {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: #3c445d;
+}
+.group .link {
+  margin: 9px 0 0 6px;
+  font-size: 0.81rem;
+  color: var(--fg);
+}
+.requirement,
+.question {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  gap: 10px;
+  background: #fffd;
+  align-items: center;
+  padding: 7px 10px;
+  font-size: 0.91rem;
+  overflow-wrap: anywhere;
+}
+.requirement {
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #101f4109;
+}
+.requirement + .requirement {
+  margin-top: 5px;
+}
+.requirement span {
+  flex: 1;
+}
+.requirement > svg:first-child {
+  width: 17px;
+  height: 17px;
+}
+.requirement > svg:last-child,
+.task button {
+  font-size: 0.82rem;
+  color: #434a6a;
+}
+.requirement:hover,
+.question:hover,
+.task:hover {
+  background: #f7f6ff;
+  box-shadow: 0 0 0 1px #dbd7ff;
+}
+.question {
+  align-items: flex-start;
+  font-size: 0.98rem;
+  padding: 12px 17px;
+}
+.question p {
+  margin-top: 4px;
+  font-size: 0.91rem;
+}
+.question > span {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+  color: var(--accent);
+  font-weight: 720;
+  flex: none;
+}
+.question-nav {
+  padding: 13px 17px 16px;
+}
+.tasks {
+  padding-bottom: 14px;
+  flex: 1;
+}
+.task,
+.task label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.task {
+  margin: 0 14px;
+  border-bottom: 1px solid #eceef8;
+  padding: 4px;
+}
+.task label {
+  flex: 1;
+  cursor: pointer;
+  font-size: 0.93rem;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+}
+.tasks > p,
+.tasks > .btn {
+  margin: 15px 16px 0;
+}
+.tasks > .btn {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+}
+.briefbar {
+  margin-top: 16px;
+  padding-right: 18px;
+}
+.briefbar .card-head {
+  border: none;
+}
+.modal pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #252c4d;
+  background: #f7f7ff;
+  padding: 18px;
+  border-radius: 10px;
+  font: inherit;
+  flex: none;
+}
+.modal textarea {
+  flex: none;
+}
+.options {
+  display: grid;
+  gap: 8px;
+}
+.options label,
+.br-option {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-size: 0.96rem;
+  font-weight: 510;
+}
+.options label:has(:checked),
+.br-option {
+  border-color: #ab97ff;
+  color: var(--accent);
+  background: #f5f2ff;
+}
+.recommend {
+  background: #edf4ff;
+  border: 1px solid #dfe9fc;
+  border-radius: 12px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.recommend p {
+  margin: 5px 0;
+}
+@media (max-width: 1200px) {
+  .board {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.05fr);
+  }
+  .card-head {
+    padding: 13px;
+    gap: 8px;
+  }
+  .card-head h2 {
+    font-size: 1.05rem;
+  }
+  .card-head .tile {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+  .work-head nav {
+    gap: 3px;
+  }
+  .work-head nav > * {
+    padding: 9px;
+  }
+  .request-content > p {
+    margin-left: 0;
+  }
+}
+@media (max-width: 990px) {
+  .work-head nav {
+    display: none;
+  }
+  .board {
+    grid-template-columns: 1fr 1.3fr;
+  }
+  .board > aside {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .work-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .board > aside .btn.soft {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 720px) {
+  .work-head {
+    padding-inline: 12px;
+    height: 60px;
+  }
+  .work-head .btn {
+    padding: 8px;
+    font-size: 0.8rem;
+    min-height: 34px;
+  }
+  .work-head .btn svg {
+    display: none;
+  }
+  .work-head .brand {
+    font-size: 1.1rem;
+  }
+  .board,
+  .board > aside {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .discovery main {
+    padding: 14px 3% 26px;
+  }
+  .request-content {
+    max-height: 270px;
+    padding: 12px;
+  }
+  .request-content p {
+    padding: 12px;
+  }
+  .request form {
+    margin: 0 11px 12px;
+    padding: 9px;
+  }
+  .request form textarea {
+    height: 38px;
+  }
+  .work-title h1 {
+    font-size: 1.52rem;
+  }
+  .work-title > .row {
+    flex-wrap: wrap;
+  }
+  .work-title select {
+    padding: 6px;
+    font-size: 0.82rem;
+  }
+  .briefbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 0 14px;
+  }
+  .briefbar > .row:last-child {
+    justify-content: center;
+  }
+  .work-title .link {
+    overflow-wrap: anywhere;
+  }
+  .question-nav {
+    gap: 5px;
+  }
+}
