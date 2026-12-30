@@ -1,7 +1,11 @@
-import { editedProject } from './draft'
+import { DraftPDF, editedProject } from './draft'
+import { DesignCheck } from './design-check'
 import { useState, type ReactNode } from 'react'
+import { lazy } from 'react'
 import { useBR } from './use-br'
 import { projectContext, projectAnswers, decodeChoice } from './br'
+const Handover = lazy(() => import('./handover'))
+const Studio = lazy(() => import('./editor/studio'))
 import { Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
@@ -22,6 +26,8 @@ import {
   Trash2,
   Eye,
   Check,
+  CodeXml,
+  Palette,
   RefreshCw,
 } from 'lucide-react'
 import { Brand, Button, CopyAction, Modal } from './ui'
@@ -360,6 +366,24 @@ export function Discovery({ project }: { project?: Project }) {
       wait(false)
     }
   }
+  const check =
+    location.state?.confirmDesign && p.design && !p.skipDesign && !p.designQA?.confirmed ? (
+      <DesignCheck key={location.key} p={p} save={save} auto />
+    ) : null
+  if (location.hash === '#review' || location.hash.startsWith('#handover'))
+    return (
+      <>
+        <Handover p={p} save={save} demo={!project} />
+        {check}
+      </>
+    )
+  if (['#design', '#technical'].includes(location.hash))
+    return (
+      <>
+        <Studio project={p} demo={!project} save={save} tech={location.hash === '#technical'} />
+        {check}
+      </>
+    )
   return (
     <div className="discovery">
       <header className="work-head row between">
@@ -369,6 +393,18 @@ export function Discovery({ project }: { project?: Project }) {
             <Search />
             Discover
           </span>
+          <Link to="#design">
+            <Palette />
+            Design
+          </Link>
+          <Link state={{ confirmDesign: !!p.design }} to="#technical">
+            <CodeXml />
+            Technical
+          </Link>
+          <Link state={{ confirmDesign: true }} to="#handover">
+            <FileText />
+            Handover
+          </Link>
         </nav>
         <div className="row">
           {project ? (
@@ -406,6 +442,11 @@ export function Discovery({ project }: { project?: Project }) {
             <p>Turn a client request into a clear, actionable project brief.</p>
           </div>
           <div className="row">
+            <Button asChild>
+              <Link to="#design">
+                Design <ArrowRight />
+              </Link>
+            </Button>
             <small title="Confirmed requirements divided by total requirements">
               {readiness(p)}% clear{project && !pending && !error ? ' · Saved' : ''}
             </small>
@@ -876,16 +917,28 @@ export function Discovery({ project }: { project?: Project }) {
           {dialog === 'Draft brief' && (
             <>
               <div className="row between" style={{ flexWrap: 'wrap' }}>
+                <DraftPDF p={p} text={document} />
+                <Button asChild>
+                  <Link onClick={close} state={{ confirmDesign: true }} to="#review">
+                    Review &amp; approve
+                  </Link>
+                </Button>
                 <CopyAction label="Copy brief" value={document} />
                 <Button onClick={() => openText('Edit brief', document)}>Edit Brief</Button>
               </div>
               {p.manual !== null && p.base !== generated && (
                 <details>
-                  <summary>Review the latest decisions alongside your edits</summary>
+                  <summary>New decisions will follow your edited text in the PDF</summary>
                   <pre>{generated}</pre>
                 </details>
               )}
               <pre>{document}</pre>
+              <Button asChild>
+                <Link onClick={close} to="#design">
+                  <Palette />
+                  Continue to Design
+                </Link>
+              </Button>
             </>
           )}
           {dialog === 'Edit brief' && (
@@ -897,7 +950,10 @@ export function Discovery({ project }: { project?: Project }) {
                 value={value}
                 onChange={(e) => input(e.target.value)}
               />
-              <small>Your saved text stays editable. Later decisions remain available separately.</small>
+              <small>
+                Saved text goes into your final brief. Later decisions stay separate and are included in
+                the PDF.
+              </small>
               <div className="row between" style={{ flexWrap: 'wrap' }}>
                 <button
                   className="link"
@@ -911,6 +967,7 @@ export function Discovery({ project }: { project?: Project }) {
                   <RefreshCw />
                   Restore automatic draft
                 </button>
+                <DraftPDF p={p} text={value} />
                 <Button
                   disabled={!value.trim() || value.length > 60000}
                   onClick={() => {
