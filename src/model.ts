@@ -1,4 +1,6 @@
-import { outcome } from './decision-log.ts'
+import { stages, outcome } from './decision-log.ts'
+import { designAnswers } from './design-intent.ts'
+import { layout, tech, studioBrief } from './editor/schema.ts'
 import { z } from 'zod'
 export const modes = ['Manual', 'BR Assisted', 'Let BR Decide'] as const
 export const exampleRequest =
@@ -47,6 +49,22 @@ export const projectSchema = z
         }),
       )
       .max(200),
+    review: z
+      .object({
+        notes: z.record(z.string().max(60), z.string().max(4000)),
+        instruction: z.string().max(8000),
+        overrides: z.record(z.string().max(60), z.string().max(60000)).optional(),
+        includeManual: z.boolean(),
+      })
+      .optional(),
+    skipDesign: z.boolean().optional(),
+    skipTechnical: z.boolean().optional(),
+    designQA: z
+      .object({ answers: z.record(z.string().max(40), z.string().max(500)), confirmed: z.boolean() })
+      .optional(),
+    design: layout.optional(),
+    approvedDesign: layout.optional(),
+    technical: tech.optional(),
     pages: z.array(label),
     assets: z.array(label),
     decisions: z.array(label),
@@ -113,7 +131,7 @@ export function brief(p: Project) {
     p.request,
     '',
     'Planning progress',
-    readiness(p) + '% of requirements confirmed',
+    ...stages(p),
     '',
     ...p.notes.map((n) => 'Follow-up: ' + n),
   ]
@@ -167,5 +185,14 @@ export function brief(p: Project) {
     'Deliverables',
     checklist(p) || 'To be confirmed',
   )
+  lines.push(
+    ...studioBrief(
+      p.skipDesign ? undefined : p.design,
+      p.skipDesign ? undefined : p.approvedDesign,
+      p.technical,
+      p.skipTechnical,
+    ),
+  )
+  if (!p.skipDesign && p.design) lines.push('', 'Design confirmation', ...designAnswers(p).slice(1))
   return lines.join('\n')
 }

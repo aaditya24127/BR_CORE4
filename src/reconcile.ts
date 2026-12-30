@@ -13,7 +13,9 @@ function same(a: unknown, b: unknown): boolean {
   return [...keys].every((key) => same(Reflect.get(a, key), Reflect.get(b, key)))
 }
 const groups = [
-  ['manual', 'base'],
+  ['design', 'approvedDesign', 'designQA', 'skipDesign'],
+  ['technical', 'skipTechnical'],
+  ['manual', 'base', 'review'],
   ['items', 'tasks', 'notes'],
 ] as const
 const equivalent = (a: Project, b: Project) =>
