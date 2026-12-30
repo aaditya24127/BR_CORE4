@@ -1,3 +1,5 @@
+import { deliveryApi } from './handover.ts'
+import { staticVector } from '../src/editor/svg.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto'
@@ -6,6 +8,7 @@ import { z } from 'zod'
 import { projectSchema, type User } from '../src/model.ts'
 import { inferenceInput } from '../src/br.ts'
 import { localAdvice } from './inference.ts'
+import { visualRequest, visualJob, StudioError } from './studio.ts'
 
 const auth = z.object({
   name: z.string().trim().min(1).max(60).optional(),
@@ -20,6 +23,10 @@ export function api() {
   db.exec(
     'PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, role TEXT, salt TEXT, hash TEXT); CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user TEXT REFERENCES users, expiry INTEGER); CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, owner TEXT REFERENCES users, payload TEXT, revision INTEGER); CREATE TABLE IF NOT EXISTS history (id TEXT REFERENCES projects ON DELETE CASCADE, revision INTEGER, payload TEXT, PRIMARY KEY(id,revision));',
   )
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, owner TEXT REFERENCES users ON DELETE CASCADE, mime TEXT, bytes BLOB)',
+  )
+  const delivery = deliveryApi(db)
   const limits = new Map<string, number[]>()
   return async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader('Content-Type', 'application/json')
@@ -36,7 +43,12 @@ export function api() {
         method = req.method
       if (
         method !== 'GET' &&
-        (!req.headers['content-type']?.startsWith('application/json') ||
+        ((!(
+          url === '/handover' &&
+          method === 'PUT' &&
+          req.headers['content-type'] === 'application/octet-stream'
+        ) &&
+          !req.headers['content-type']?.startsWith('application/json')) ||
           (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host))
       )
         return fail('Invalid request origin', 403)
@@ -49,17 +61,46 @@ export function api() {
         .get(token, now) as User | undefined
       if (url === '/me' && method === 'GET') return send(200, who || null)
       const key =
-        (url === '/assist' ? 'ai:' : url === '/login' || url === '/signup' ? 'auth:' : 'app:') +
-        (who?.id || req.socket.remoteAddress)
+        (url === '/assist' || url === '/studio'
+          ? 'ai:'
+          : url === '/login' || url === '/signup'
+            ? 'auth:'
+            : 'app:') + (who?.id || req.socket.remoteAddress)
       const recent = (limits.get(key) || []).filter((t) => now - t < 60000)
       if (recent.length >= (key.startsWith('ai') ? 12 : key.startsWith('auth') ? 20 : 240))
         return fail('Please try again in one minute.', 429)
       limits.set(key, [...recent, now])
+      if (url === '/handover' || url.startsWith('/handover/')) {
+        if (!who) return fail('Please sign in again.', 401)
+        await delivery(req, res, who)
+        return
+      }
+      const asset = url.match(/^\/media\/([a-f0-9-]+)$/)
+      if (asset) {
+        if (!who) return fail('Sign in to access media.', 401)
+        const id = z.uuid().parse(asset[1])
+        if (method === 'GET') {
+          const r = db.prepare('SELECT mime, bytes FROM media WHERE owner=? AND id=?').get(who.id, id)
+          if (!r) return fail('Missing file.', 404)
+          if (r.mime === 'image/svg+xml')
+            res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+          res.setHeader('Content-Type', String(r.mime))
+          res.setHeader('X-Content-Type-Options', 'nosniff')
+          res.end(r.bytes)
+          return
+        }
+        if (method === 'DELETE') {
+          db.prepare('DELETE FROM media WHERE owner=? AND id=?').run(who.id, id)
+          return send(200, true)
+        }
+        if (method !== 'PUT') return fail('Incorrect method.')
+      }
       let body = ''
       req.setEncoding('utf8')
       for await (const part of req) {
         body += part
-        if (body.length > 1800000) return fail('Project exceeds the local size limit.')
+        if (body.length > (asset ? 14000000 : 1800000))
+          return fail('Project exceeds the local size limit.')
       }
       const data = JSON.parse(body || '{}')
       if (method === 'POST' && url === '/logout') {
@@ -99,8 +140,8 @@ export function api() {
         )
         return send(200, user)
       }
-      if (url === '/assist' && method === 'POST') {
-        const input = inferenceInput.parse(data)
+      if ((url === '/assist' || url === '/studio') && method === 'POST') {
+        const input = url === '/studio' ? visualRequest.parse(data) : inferenceInput.parse(data)
         // Guest editing is limited to local, stateless demo requests with no database lookup.
         const demo =
           'task' in input &&
@@ -112,8 +153,17 @@ export function api() {
           if (!res.writableEnded) cancel.abort()
         })
         try {
+          if ('task' in input && (input.task === 'vision' || input.task === 'generate'))
+            return send(200, await visualJob(input, cancel.signal))
           return send(200, await localAdvice(input, cancel.signal))
-        } catch {
+        } catch (e) {
+          if (url === '/studio')
+            return fail(
+              e instanceof StudioError
+                ? e.message
+                : 'Local visual processing failed. Close other GPU applications and retry.',
+              503,
+            )
           return fail(
             'BR could not generate a valid suggestion. Please retry or continue manually.',
             503,
@@ -121,6 +171,24 @@ export function api() {
         }
       }
       if (!who) return fail('Please sign in again.', 401)
+      if (asset) {
+        const bytes = Buffer.from(z.string().parse(data.bytes), 'base64')
+        const sig = bytes.subarray(0, 12).toString('hex')
+        const mime = sig.startsWith('89504e470d0a1a0a')
+          ? 'image/png'
+          : sig.startsWith('ffd8ff')
+            ? 'image/jpeg'
+            : sig.startsWith('52494646') && sig.endsWith('57454250')
+              ? 'image/webp'
+              : sig.slice(8, 16) === '66747970'
+                ? 'video/mp4'
+                : bytes.length <= 1048576 && staticVector(bytes.toString('utf8'))
+                  ? 'image/svg+xml'
+                  : ''
+        if (!mime || bytes.length > 10485760) return fail('Invalid upload.')
+        db.prepare('INSERT INTO media VALUES (?,?,?,?)').run(asset[1], who.id, mime, bytes)
+        return send(200, true)
+      }
       if (url === '/projects' && method === 'GET') {
         const rows = db.prepare('SELECT payload FROM projects WHERE owner=?').all(who.id)
         return send(
