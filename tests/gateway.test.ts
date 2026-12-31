@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { handleAssist } from '../api/assist.ts'
+import { handleAssist, routeBR } from '../api/assist.ts'
 
 function send(demo = true) {
   return handleAssist(
@@ -10,18 +10,12 @@ function send(demo = true) {
     }),
   )
 }
-function gateway(price: string) {
-  vi.stubEnv('VERCEL_OIDC_TOKEN', 'test-only')
-  const mock = vi.fn().mockResolvedValueOnce(
-    Response.json({
-      data: [
-        {
-          id: 'nvidia/nemotron-3.5-lightning-free',
-          pricing: { input: price, output: '0' },
-        },
-      ],
-    }),
-  )
+
+function gateway() {
+  vi.stubEnv('BR_WORKER_SECRET', 'test-only')
+  vi.stubEnv('GROQ_API_KEY', 'test-only')
+  vi.stubEnv('GEMINI_API_KEY', 'test-only')
+  const mock = vi.fn()
   vi.stubGlobal('fetch', mock)
   return mock
 }
@@ -29,32 +23,96 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
+const context = {
+  name: 'Salon',
+  category: 'Salon',
+  request: 'A salon for haircuts. No login.',
+  confirmed: '',
+  excluded: '',
+  followUps: '',
+  technical: '',
+}
+const pick = {
+  task: 'pick' as const,
+  demo: true,
+  question: 'What is the goal?',
+  options: ['Log in', 'Book a haircut', 'Sell products'],
+  multi: false,
+  current: '',
+  context,
+}
 it('requires a session for a saved project', async () => {
-  const mock = gateway('0')
+  const mock = gateway()
   expect((await send(false)).status).toBe(401)
   expect(mock).not.toHaveBeenCalled()
 })
-it('does not send prompts if prices change', async () => {
-  const mock = gateway('0.00001')
-  expect((await send()).status).toBe(503)
+it('uses only the worker when available, filtering unverified evidence', async () => {
+  const mock = gateway().mockResolvedValueOnce(
+    Response.json({
+      provider: 'Workers AI',
+      topic: 'Pickup',
+      quote: 'Invented text',
+      question: 'Can customers collect orders?',
+      suggestion: 'Offer pickup',
+      evidence: ['bakery', 'not supplied'],
+    }),
+  )
+  expect(await (await send()).json()).toMatchObject({
+    quote: '',
+    evidence: ['bakery'],
+    provider: 'Workers AI',
+  })
   expect(mock).toHaveBeenCalledTimes(1)
 })
-it('returns a clear error when free model access is blocked', async () => {
-  gateway('0').mockResolvedValueOnce(new Response(null, { status: 403 }))
-  const response = await send()
-  expect(response.status).toBe(503)
-  expect((await response.json()).error).toMatch(/Online AI access/)
+it('falls back to Groq after an invalid response', async () => {
+  const mock = gateway()
+    .mockResolvedValueOnce(Response.json({ provider: 'Workers AI', options: ['Z'] }))
+    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"options":["B"]}' } }] }))
+  expect(await routeBR(pick)).toEqual({ provider: 'Groq', options: ['B'] })
+  expect(mock.mock.calls[1][0]).toContain('api.groq.com')
 })
-it('checks the returned quotes before sending suggestions to the demo', async () => {
-  const content = JSON.stringify({
-    topic: 'Pickup',
-    quote: 'Invented text',
-    question: 'Can customers collect orders?',
-    suggestion: 'Offer pickup',
-    evidence: ['bakery', 'not supplied'],
+it('uses BR before Gemini for a matching booking question', async () => {
+  const mock = gateway().mockResolvedValue(new Response(null, { status: 429 }))
+  expect(await routeBR(pick)).toEqual({ provider: 'BR built-in rules', options: ['B'] })
+  expect(mock).toHaveBeenCalledTimes(2)
+})
+it('calls Gemini for an open writing task when other options fail', async () => {
+  const mock = gateway()
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValueOnce(
+      Response.json({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: '{"recommendation":"Add a contact number for the salon.","reason":"Visitors can reach the stylist directly."}',
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    )
+  expect(
+    await routeBR({
+      task: 'answer',
+      context,
+      demo: true,
+      question: 'How to contact staff?',
+      current: '',
+    }),
+  ).toMatchObject({ provider: 'Gemini' })
+  expect(mock.mock.calls[2][0]).toContain('generativelanguage.googleapis.com')
+})
+it('keeps a demo useful without any external credentials', async () => {
+  const mock = gateway()
+  for (const name of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'BR_WORKER_SECRET']) vi.stubEnv(name, undefined)
+  expect(await routeBR(pick)).toEqual({ provider: 'BR built-in rules', options: ['B'] })
+  expect(await (await send()).json()).toMatchObject({
+    provider: 'BR built-in rules',
+    topic: 'Order availability',
   })
-  gateway('0').mockResolvedValueOnce(Response.json({ choices: [{ message: { content } }] }))
-  const response = await send()
-  expect(response.status).toBe(200)
-  expect(await response.json()).toMatchObject({ quote: '', evidence: ['bakery'] })
+  expect(mock).not.toHaveBeenCalled()
 })

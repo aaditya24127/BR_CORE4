@@ -6,8 +6,8 @@ import { brInput, providerName, checkOptions, type SuggestionInput } from './br'
 import { analystInput, usableQuestion } from './analyst'
 export const cloud = !!import.meta.env.VITE_SUPABASE_URL
 export const remoteAI =
-  import.meta.env.VITE_BR_GATEWAY === 'vercel'
-    ? 'Vercel AI Gateway (NVIDIA Nemotron). The provider may retain prompts and responses for model improvement. Avoid private information'
+  import.meta.env.VITE_BR_GATEWAY === 'cloudflare'
+    ? 'Cloudflare Workers AI, then Groq, BR’s built-in rules and Gemini if needed and available. Free providers may use prompts for model improvement. Leave out private information'
     : 'Cloudflare Workers AI'
 async function init() {
   if (!cloud) return null

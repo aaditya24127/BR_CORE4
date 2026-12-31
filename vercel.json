@@ -1,9 +1,9 @@
 {
   "framework": "vite",
   "functions": {
-    "api/assist.ts": { "includeFiles": "src/{br,assist}.ts" }
+    "api/assist.ts": { "includeFiles": "src/{br,assist,br-rules}.ts" }
   },
-  "build": { "env": { "VITE_BR_GATEWAY": "vercel" } },
+  "build": { "env": { "VITE_BR_GATEWAY": "cloudflare" } },
   "installCommand": "npm ci --ignore-scripts",
   "buildCommand": "node check-host.mjs && npm run build",
   "outputDirectory": "dist",

@@ -116,12 +116,7 @@ export default function EditAssistant({
       theme: d.theme.theme,
       sections: page.content.map((c) => c.type),
     })
-    if (data)
-      propose(
-        data.options[0] === 'No change'
-          ? { design: d, changes: [], missed: [cmd] }
-          : plan(data.options.join('; ')),
-      )
+    if (data) propose(data.options[0] === 'No change' ? parsed : plan(data.options.join('; ')))
   }
   const ready = proposal && JSON.stringify(proposal.design) !== JSON.stringify(d)
   return (

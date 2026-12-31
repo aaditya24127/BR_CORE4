@@ -1,8 +1,112 @@
-import { getVercelOidcToken } from '@vercel/oidc'
-import { inferenceInput, inferenceJob, finishInference } from '../src/br.ts'
+import {
+  inferenceInput,
+  inferenceJob,
+  finishInference,
+  checkOptions,
+  type InferenceInput,
+} from '../src/br.ts'
+import { checkAdvice } from '../src/assist.ts'
+import { builtIn } from '../src/br-rules.ts'
 
-const model = 'nvidia/nemotron-3.5-lightning-free'
-const gateway = 'https://ai-gateway.vercel.sh/v1'
+const worker = 'https://briefready-core4-ai.briefready-core4.workers.dev/assist'
+
+async function generate(input: InferenceInput, provider: 'Workers AI' | 'Groq' | 'Gemini', key: string) {
+  const signal = AbortSignal.timeout(provider === 'Workers AI' ? 14000 : 10000)
+  if (provider === 'Workers AI') {
+    const res = await fetch(worker, {
+      method: 'POST',
+      signal,
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    if (!res.ok) throw Error()
+    const result = await res.json()
+    if (result.provider !== provider) throw Error()
+    return 'task' in input
+      ? { provider, options: checkOptions({ options: result.options }, input) }
+      : { provider, ...checkAdvice(result, input) }
+  }
+  const job = inferenceJob(input)
+  const groq = provider === 'Groq'
+  const url = groq
+    ? 'https://api.groq.com/openai/v1/chat/completions'
+    : 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent'
+  const res = await fetch(url, {
+    method: 'POST',
+    signal,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(groq ? { Authorization: 'Bearer ' + key } : { 'x-goog-api-key': key }),
+    },
+    body: JSON.stringify(
+      groq
+        ? {
+            model: 'openai/gpt-oss-20b',
+            reasoning_effort: 'low',
+            max_completion_tokens: job.maxTokens + 1000,
+            messages: [
+              { role: 'system', content: job.system },
+              { role: 'user', content: job.prompt },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: { name: 'briefready', schema: job.schema, strict: false },
+            },
+          }
+        : {
+            systemInstruction: { parts: [{ text: job.system }] },
+            contents: [{ role: 'user', parts: [{ text: job.prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseJsonSchema: job.schema,
+              maxOutputTokens: job.maxTokens + 1000,
+            },
+          },
+    ),
+  })
+  if (!res.ok) throw Error()
+  const body = await res.json()
+  const value = groq
+    ? body.choices[0].message.content
+    : body.candidates[0].content.parts.find((part: { thought?: boolean }) => !part.thought).text
+  return finishInference(value, input, provider)
+}
+
+export async function routeBR(input: InferenceInput) {
+  // Configure only server-side credentials from accounts with billing disabled.
+  // Never send an earlier provider's result to the next one.
+  for (const provider of ['Workers AI', 'Groq', 'BR built-in rules', 'Gemini'] as const) {
+    try {
+      if (provider === 'BR built-in rules') {
+        const proposal = builtIn(input)
+        if (proposal) return proposal
+        continue
+      }
+      const key = (
+        provider === 'Workers AI'
+          ? process.env.BR_WORKER_SECRET
+          : provider === 'Groq'
+            ? process.env.GROQ_API_KEY
+            : process.env.GEMINI_API_KEY
+      )?.trim()
+      if (key) {
+        const result = await generate(input, provider, key)
+        if (
+          'task' in input &&
+          input.task === 'edit' &&
+          'options' in result &&
+          result.options?.[0] === 'No change'
+        )
+          continue
+        return result
+      }
+    } catch {
+      console.warn('BR skipped unavailable or invalid result from', provider)
+    }
+  }
+  return builtIn(input, true)
+}
+
 const limits = new Map<string, { count: number; until: number }>()
 function allowed(key: string) {
   const now = Date.now()
@@ -44,7 +148,6 @@ export async function handleAssist(request: Request) {
   )
   if (!parsed.success) return json({ error: 'Invalid BR request.' }, 400)
   const input = parsed.data
-  let stage = 'authentication'
   const signal = AbortSignal.timeout(48000)
   try {
     if (!input.demo) {
@@ -56,60 +159,9 @@ export async function handleAssist(request: Request) {
       })
       if (!auth.ok) return json({ error: 'Please sign in again.' }, 401)
     }
-    stage = 'runtime identity'
-    const token = process.env.VERCEL_OIDC_TOKEN || (await getVercelOidcToken())
-    if (!token) throw new Error()
-    stage = 'catalog'
-    // Only this named free model is allowed. Fail closed if pricing changes.
-    const catalog = await fetch(gateway + '/models', { signal, cache: 'no-store' })
-    if (!catalog.ok) {
-      console.warn('BR catalog status', catalog.status)
-      return offline()
-    }
-    const pricing = (await catalog.json()).data.find((m: { id: string }) => m.id === model)?.pricing
-    if (
-      pricing?.input !== '0' ||
-      pricing?.output !== '0' ||
-      Object.values(pricing).some((v) => Number(v) !== 0)
-    ) {
-      console.warn('BR free pricing unavailable')
-      return offline()
-    }
-    stage = 'prompt'
-    const job = inferenceJob(input)
-    stage = 'gateway'
-    const result = await fetch(gateway + '/chat/completions', {
-      method: 'POST',
-      signal,
-      headers: { authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        reasoning_effort: 'none',
-        max_tokens: job.maxTokens,
-        messages: [
-          { role: 'system', content: job.system },
-          { role: 'user', content: job.prompt },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: { name: 'briefready', schema: job.schema },
-        },
-      }),
-    })
-    if (!result.ok) {
-      console.warn('BR gateway status', result.status)
-      if (result.status === 403)
-        return json(
-          { error: 'Online AI access is not enabled. Guided questions and PDF export are available.' },
-          503,
-        )
-      return offline()
-    }
-    stage = 'response validation'
-    const value = (await result.json()).choices[0].message.content
-    return json(finishInference(value, input, 'Nemotron · Vercel AI Gateway'))
+    const result = await routeBR(input)
+    return result ? json(result) : offline()
   } catch {
-    console.warn('BR unavailable during', stage)
     return offline()
   }
 }

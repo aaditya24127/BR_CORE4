@@ -1,0 +1,8 @@
+{
+  "name": "briefready-core4-ai",
+  "main": "server/hosted-worker.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": { "binding": "AI" }
+}
