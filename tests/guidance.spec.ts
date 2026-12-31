@@ -121,6 +121,18 @@ test('selected elements can cross section boundaries and reset without moving th
   const label = page.locator('.ed-middle .site-Hero .site-button').first()
   const hero = page.locator('.ed-middle .site-Hero')
   await label.click()
+  // Measure the resting button before and after the drag. Hover effects and
+  // late font swaps can change its bounding box without moving the element.
+  await page.mouse.move(0, 0)
+  await label.evaluate(async (element) => {
+    await document.fonts.ready
+    await Promise.allSettled(
+      element
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished),
+    )
+  })
   const origin = (await hero.boundingBox())!,
     box = (await label.boundingBox())!
   const x = box.x + box.width / 2,
@@ -134,5 +146,6 @@ test('selected elements can cross section boundaries and reset without moving th
   expect((await hero.boundingBox())!.y).toBeCloseTo(origin.y, 0)
   await page.getByText('Reset position', { exact: true }).click()
   await expect(label).not.toHaveAttribute('data-moved', '')
+  await expect.poll(async () => (await label.boundingBox())!.x).toBeCloseTo(box.x, 0)
   await expect.poll(async () => (await label.boundingBox())!.y).toBeCloseTo(box.y, 0)
 })
