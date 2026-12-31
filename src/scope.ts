@@ -44,7 +44,9 @@ export function kindOf(i: Item): Kind {
   )
     return 'Deliverables'
   if (
-    /^(account|payments|fan|tickets|ticket-type|slots|delivery|doctors|contact|features|behaviour)$/.test(
+    (i.id.startsWith('sale-') && i.id !== 'sale-kind') ||
+    i.id === 'checkout-experience' ||
+    /^(account|payments|fan|tickets|ticket-type|slots|delivery|doctors|contact|features|behaviour|chat-path|chat-details|trial-fields|class-times|booking-path|booking-fee)$/.test(
       i.id,
     ) ||
     /^(feature|login|products|contact form|bookings|ticketing|online payments|gallery|checkout|blog|shopping cart|search|administration|match cards|roster|order tracking|doctor profiles|user progress|certificates)/i.test(
@@ -79,7 +81,7 @@ export function taskTitles(i: Item): string[] {
   const value = (i.answer || i.detail).trim()
   if (
     !value ||
-    /^(?:to be confirmed|tbd|none|no\b(?! more than| later than)|not required|not needed|skip\b|exclude\b|without\b|n\/a)/i.test(
+    /^(?:to be confirmed|tbd|none|no\b(?! more than| later than)|not required|not needed|skip\b|exclude\b|without\b|n\/a)|\b(?:nahi|nhi|nahin)\b/i.test(
       value,
     )
   )
@@ -94,7 +96,8 @@ export function taskTitles(i: Item): string[] {
   if (kind === 'Dates')
     return [/^event date$/i.test(i.title) ? '' : i.title + ' — ' + value].filter(Boolean)
   if (kind === 'Responsibilities' && i.id === 'content') return ['Content responsibility — ' + value]
-  if (kind === 'Constraints') return [i.title + ' — ' + value]
+  if (kind === 'Constraints' || i.id.startsWith('follow-')) return [i.title + ' — ' + value]
+  if (/^(?:sale-.+|checkout-experience|account|payments)$/.test(i.id)) return [i.title + ' — ' + value]
   if ((i.id === 'sections' || i.id === 'features' || i.id === 'behaviour') && i.multi)
     return value
       .split(/,\s*/)

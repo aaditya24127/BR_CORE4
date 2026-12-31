@@ -1,11 +1,21 @@
 import type { Project } from '../model'
 import type { Design, Kind, Block } from './schema'
-import { block, themes, displayName } from './library'
+import { block, themes, displayName, fieldsFor } from './library'
 import { counts } from './schema'
-import { salesSubject } from '../store-discovery'
+import { clothing, salesSubject } from '../store-discovery'
 import { applyTheme } from './themes'
 import { direction } from './directions'
 import { exclusions, projectContext } from '../br'
+import { intent } from '../language'
+import {
+  bakery,
+  chatOnly,
+  chosen,
+  classSite,
+  offsiteBooking,
+  serviceBooking,
+  trialForm,
+} from '../intake'
 const seeds = `E-Commerce|Products Cart Checkout|Electronics,Fashion,Jewellery,Furniture,Grocery,Cosmetics,Sports gear,Marketplace,Single product,Digital downloads|shopping-bags
 Travel|Destinations Gallery Appointments|Island tours,City breaks,Adventure,Safari,Rail trips,Guided tours,Backpacking,Cruises,Retreats,Road trips|airplane
 Hotels|Rooms Gallery Appointments|Hotels,Resorts,Hostels,Boutique stays,Villas,Homestays,Cabins,Glamping,Apartments,Lodges|hotel
@@ -61,6 +71,7 @@ export const templates = seeds.split('\n').flatMap((row, c) => {
 })
 type Template = (typeof templates)[number]
 export function rank(p: Project) {
+  const context = intent(p)
   const product = saleFor(p)
   const words = (
     p.request +
@@ -73,6 +84,18 @@ export function rank(p: Project) {
   const matches = (s: string) =>
     new RegExp('\\b' + s.toLowerCase().replace(/[ .-]+/g, '[ .-]?') + 's?\\b').test(words)
   const score = (t: Template) => {
+    if (product && clothing.test(product) && t.key === 'E-Commerce / Fashion') return 190
+    if (serviceBooking(context) && !product && p.category !== 'E-Commerce') {
+      const service = /\bbarber/i.test(p.request)
+        ? 'Barber'
+        : /\bspa|massage/i.test(p.request)
+          ? 'Spa'
+          : 'Salon'
+      if (t.key === 'Beauty / ' + service) return 140
+    }
+    if (t.key === 'Fitness / Classes' && classSite(context) && !product) return 135
+    if (t.key === 'Restaurants / Bakery' && !product && p.category !== 'E-Commerce' && bakery(context))
+      return 130
     if (
       product &&
       /apples|fruit|produce|vegetables|apple-based/i.test(product) &&
@@ -147,6 +170,8 @@ export function compose(t: Template, p?: Project): Design {
   const product = t.category === 'E-Commerce' ? saleFor(p) : ''
   const apples = !!product && /\bapples\b/i.test(product)
   const electronic = shop && /Apple devices|Apple accessories|iPhone|iPad|MacBook/i.test(product)
+  const apparel = clothing.test(product)
+  const variants = chosen(p, 'sale-variants')
   const order = (p?.request || '') + ' ' + (p?.items.find((i) => i.id === 'sale-order')?.answer || '')
   const direct =
     t.category === 'E-Commerce' && /whatsapp only|enquir(?:y|ies) only|external checkout/i.test(order)
@@ -215,13 +240,16 @@ export function compose(t: Template, p?: Project): Design {
     })
     Object.assign(hero.props, {
       title: headline,
-      body: apples
-        ? units
-          ? 'Choose your apples · ' + units
-          : 'Explore the selection and pick your favourite variety.'
-        : models
-          ? 'Explore ' + models
-          : 'Browse our collection of ' + product + '.',
+      body:
+        apparel && variants
+          ? 'Choose your options: ' + variants.toLowerCase() + '.'
+          : apples
+            ? units
+              ? 'Choose your apples · ' + units
+              : 'Explore the selection and pick your favourite variety.'
+            : models
+              ? 'Explore ' + models
+              : 'Browse our collection of ' + product + '.',
       label: whatsapp
         ? 'Order on WhatsApp'
         : checkout
@@ -248,6 +276,35 @@ export function compose(t: Template, p?: Project): Design {
     block(
       k,
       {
+        ...(k === 'Cart' && apparel
+          ? {
+              items: [
+                product + ' | Price to be confirmed',
+                'Shipping | To be confirmed',
+                'Total | To be confirmed',
+              ],
+            }
+          : {}),
+        ...(k === 'Checkout' && apparel && chosen(p, 'payments')
+          ? {
+              fields: [
+                ...fieldsFor('Payment').map((f) =>
+                  f.type === 'select' ? { ...f, required: true, options: chosen(p, 'payments') } : f,
+                ),
+                ...(/shipping|delivery/i.test(chosen(p, 'sale-delivery'))
+                  ? [
+                      {
+                        ...fieldsFor('Custom')[0],
+                        label: 'Shipping address',
+                        placeholder: 'Shipping address',
+                      },
+                    ]
+                  : []),
+              ],
+              label: 'Place order',
+              title: chosen(p, 'account') === 'Guest only' ? 'Guest checkout' : 'Checkout',
+            }
+          : {}),
         ...([
           'Gallery',
           'Cards',
@@ -297,9 +354,11 @@ export function compose(t: Template, p?: Project): Design {
                 .split(', ')
                 .slice(0, 40)
                 .map((s) => s.slice(0, 200)),
-              media: electronic
-                ? ['photo:br-computer', 'photo:br-hardware', 'photo:br-headphones']
-                : [look.image(1), look.image(2), look.image(3)],
+              media: apparel
+                ? [/\b(?:t[- ]?shirts?|tees)\b/i.test(product) ? 'product:4' : look.image(0)]
+                : electronic
+                  ? ['photo:br-computer', 'photo:br-hardware', 'photo:br-headphones']
+                  : [look.image(1), look.image(2), look.image(3)],
             }
           : {}),
         ...(k === 'Benefits' && !shop ? { items: t.parts.map(displayName) } : {}),
@@ -312,24 +371,155 @@ export function compose(t: Template, p?: Project): Design {
       },
       (t.i + offset + t.c * 3) % counts[k],
     )
-  const pieces = product
-    ? [part('Products'), ...(direct ? [block('Contact')] : [])]
-    : sport
-      ? [
-          block('Countdown'),
-          block('Matches', { columns: 2 }),
-          block('Roster', { columns: 4 }),
-          block('Schedule'),
-        ]
-      : shop
-        ? [block('Benefits'), block('Categories'), block('Banner'), block('Products', { columns: 3 })]
-        : [...sequences[t.i]].map((s, i) => {
-            const suggested = extra[s]
-            return part(
-              suggested ? (t.parts.includes(suggested) ? 'CTA' : suggested) : t.parts[Number(s)],
-              i,
-            )
-          })
+  const chatBakery = t.key === 'Restaurants / Bakery' && chatOnly(p)
+  if (chatBakery) {
+    Object.assign(head.props, { items: ['Home', 'Gallery', 'Contact'], features: ['Hamburger'] })
+    Object.assign(hero.props, {
+      title: 'From our bakery',
+      body: 'Browse the gallery and ask us about your order.',
+      label: 'Ask on WhatsApp',
+      action: 'WhatsApp',
+    })
+  }
+  const context = p ? intent(p) : ''
+  const classes = t.key === 'Fitness / Classes' && p && classSite(context)
+  const service =
+    t.category === 'Beauty' &&
+    p &&
+    serviceBooking(context) &&
+    !/\b(?:sell|store|products?|cart|checkout)\b/i.test(p.request)
+  const planned = new Map<string, Block>()
+  if (service) {
+    const mode = chosen(p, 'booking-path') || chosen(p, 'follow-reserve')
+    const outside = offsiteBooking(p)
+    const instant = mode === 'Book an available time instantly'
+    const label = outside ? mode : instant ? 'Book a time' : 'Request a time'
+    const haircut = /\bhair ?cuts?\b/i.test(context)
+    const options = haircut ? 'Haircut' : 'Service to be confirmed'
+    const fields = fieldsFor('Booking')
+    fields[0].options = options
+    const reply = chosen(p, 'follow-reply')
+    if (/WhatsApp|Text message|Phone call/i.test(reply))
+      Object.assign(fields[3], { type: 'tel', label: 'Phone number', placeholder: 'Phone number' })
+    if (/customer chooses/i.test(chosen(p, 'follow-staff')))
+      fields.splice(1, 0, {
+        ...fields[0],
+        type: 'text',
+        label: 'Preferred staff member',
+        placeholder: 'Name',
+        options: '',
+      })
+    const duration = chosen(p, 'follow-duration')
+    const hours = chosen(p, 'follow-hours')
+    planned.set(
+      'Services',
+      block('Services', {
+        items: [duration && !outside && duration.length < 80 ? options + ' · ' + duration : options],
+      }),
+    )
+    if (!outside)
+      planned.set(
+        'Appointments',
+        block('Appointments', {
+          title: label,
+          label,
+          fields,
+          ...(hours ? { body: hours.slice(0, 450) } : {}),
+          success: instant ? 'Booking confirmed.' : 'Request received. Please wait for confirmation.',
+        }),
+      )
+    Object.assign(head.props, { items: ['Home', ...planned.keys()], features: ['Hamburger'] })
+    Object.assign(hero.props, {
+      title: haircut ? 'Book a haircut' : t.name,
+      body: outside
+        ? 'Contact us to arrange a visit.'
+        : instant
+          ? 'Choose an available appointment.'
+          : 'Choose a preferred time and wait for our reply.',
+      label,
+      action: outside ? mode : 'Appointments',
+    })
+  }
+  if (classes) {
+    const trial = trialForm(p.items)
+    if (!/\b(?:no|without) (?:a )?(?:class )?(?:times|timings|schedule|timetable)\b/i.test(excluded))
+      planned.set(
+        'Timetable',
+        block('Schedule', { title: 'Class timetable', items: ['Class | Time to be confirmed'] }),
+      )
+    if (trial) {
+      const labels = chosen(p, 'trial-fields')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const fields = labels.length
+        ? labels.slice(0, 50).map((s) => ({
+            ...fieldsFor('Custom')[0],
+            label: s.slice(0, 80),
+            placeholder: s.slice(0, 80),
+            type: /email/i.test(s) ? ('email' as const) : ('text' as const),
+            required: false,
+          }))
+        : fieldsFor('Contact')
+      planned.set(
+        'Trial request',
+        block('Form', {
+          form: 'Custom',
+          title: 'Request a trial',
+          fields,
+          label: 'Send request',
+          success: 'Trial request sent. Your place is not confirmed yet.',
+        }),
+      )
+    }
+    Object.assign(head.props, {
+      title: /\bdance\b/i.test(p.request) ? 'Dance Studio' : 'Classes',
+      items: ['Home', ...planned.keys()],
+      features: ['Hamburger'],
+    })
+    Object.assign(hero.props, {
+      title: 'Find a class',
+      body: trial ? 'Explore class times and request a trial.' : 'Find a class that fits your week.',
+      label: trial ? 'Request a trial' : 'See class times',
+      action: trial ? 'Trial request' : 'Timetable',
+    })
+  }
+  const pieces =
+    classes || service
+      ? [...planned.values()]
+      : chatBakery
+        ? [
+            part('Gallery'),
+            block('CTA', {
+              title: 'Ask about an order',
+              body: 'Tell us what you have in mind.',
+              label: 'Message on WhatsApp',
+              action: 'WhatsApp',
+            }),
+          ]
+        : product
+          ? [part('Products'), ...(direct ? [block('Contact')] : [])]
+          : sport
+            ? [
+                block('Countdown'),
+                block('Matches', { columns: 2 }),
+                block('Roster', { columns: 4 }),
+                block('Schedule'),
+              ]
+            : shop
+              ? [
+                  block('Benefits'),
+                  block('Categories'),
+                  block('Banner'),
+                  block('Products', { columns: 3 }),
+                ]
+              : [...sequences[t.i]].map((s, i) => {
+                  const suggested = extra[s]
+                  return part(
+                    suggested ? (t.parts.includes(suggested) ? 'CTA' : suggested) : t.parts[Number(s)],
+                    i,
+                  )
+                })
   const add = (k: Kind) => {
     if (!pieces.some((b) => b.type === k)) pieces.push(block(k))
   }
@@ -341,7 +531,7 @@ export function compose(t: Template, p?: Project): Design {
   if (/gallery/i.test(info)) add('Gallery')
   if (/faq/i.test(info)) add('FAQ')
   if (/shopping cart/i.test(info)) add('Cart')
-  const chosen = p?.items.find((i) => i.id === 'sections' && i.approval === 'Approved')?.answer || ''
+  const sections = chosen(p, 'sections')
   const extras: Record<string, Kind> = {
     'Featured main event': 'Banner',
     'Championship titles': 'Cards',
@@ -352,7 +542,7 @@ export function compose(t: Template, p?: Project): Design {
     'Featured work': 'Projects',
   }
   for (const [label, kind] of Object.entries(extras))
-    if (chosen.includes(label))
+    if (sections.includes(label))
       pieces.push(
         block(kind, {
           title: label,
@@ -374,7 +564,7 @@ export function compose(t: Template, p?: Project): Design {
     'Event schedule': 'Schedule',
     'social links': 'Social',
   }))
-    if (chosen.includes(label)) add(kind as Kind)
+    if (sections.includes(label)) add(kind as Kind)
   const deny = p ? exclusions(projectContext(p)) : undefined
   if (deny?.guest) head.props.features = head.props.features.filter((f) => f !== 'Login')
   if (direct || deny?.sales) head.props.features = head.props.features.filter((f) => f !== 'Cart')
@@ -396,11 +586,29 @@ export function compose(t: Template, p?: Project): Design {
   const content = [head, hero, ...pieces, foot()].filter(allowed)
   const pages = [{ name: 'Homepage', id: crypto.randomUUID(), content }]
   if (!/single.page|one.page/i.test(excluded)) {
-    const types: Kind[] = direct
-      ? ['Products', 'Contact']
-      : shop || product
-        ? ['Products', 'Cart', 'Checkout']
-        : t.parts.slice(0, 1 + (t.i % 3))
+    const requestedPages = chosen(p, 'page-names') || chosen(p, 'pages')
+    for (const [name, b] of planned) {
+      if (!requestedPages.toLowerCase().includes(name.toLowerCase()) || !allowed(b)) continue
+      pages.push({
+        name,
+        id: crypto.randomUUID(),
+        content: [
+          block('Header', { ...head.props, id: crypto.randomUUID() }),
+          block(b.type, { ...b.props, id: crypto.randomUUID() }),
+          foot(),
+        ],
+      })
+    }
+    const types: Kind[] =
+      classes || service
+        ? []
+        : chatBakery
+          ? ['Gallery']
+          : direct
+            ? ['Products', 'Contact']
+            : shop || product
+              ? ['Products', 'Cart', 'Checkout']
+              : t.parts.slice(0, 1 + (t.i % 3))
     for (const k of types) {
       const other = part(k)
       if (allowed(other))
@@ -413,7 +621,7 @@ export function compose(t: Template, p?: Project): Design {
         })
     }
   }
-  const requested = p?.items.find((i) => i.id === 'style' && i.approval === 'Approved')?.answer
+  const requested = p?.items.find((i) => i.title === 'Design style' && i.approval === 'Approved')?.answer
   const aliases: Record<string, string> = {
     'Clean and minimal': 'Minimal',
     'Bold and energetic': 'Bold',

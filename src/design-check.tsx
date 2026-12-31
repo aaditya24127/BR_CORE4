@@ -3,10 +3,17 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { designQuestions } from './design-intent'
 import type { Project } from './model'
 import { Modal, Button } from './ui'
+import { BriefChoice, MotionSample } from './deck'
 import './design-check.css'
 
-type Props = { p: Project; save: (p: Project) => void; auto?: boolean; advance?: () => void }
-export function DesignCheck({ p, save, auto }: Props) {
+type Props = {
+  p: Project
+  save: (p: Project) => void
+  auto?: boolean
+  advance?: () => void
+  openBrief?: () => void
+}
+export function DesignCheck({ p, save, auto, openBrief }: Props) {
   const [open, show] = useState(!!auto && !p.designQA?.confirmed)
   const location = useLocation(),
     navigate = useNavigate()
@@ -26,17 +33,17 @@ export function DesignCheck({ p, save, auto }: Props) {
           {p.designQA?.confirmed ? 'Review design answers' : 'Confirm design details'}
         </Button>
       )}
-      {open && <Questions p={p} save={save} close={dismiss} />}
+      {open && <Questions p={p} save={save} close={dismiss} openBrief={openBrief} />}
     </>
   )
 }
 
-export function Questions({ p, save, close, advance }: Props & { close: () => void }) {
+export function Questions({ p, save, close, advance, openBrief }: Props & { close: () => void }) {
   const qs = designQuestions(p.design!)
   const [answers, set] = useState<Record<string, string>>(p.designQA?.answers || {})
   const [custom, other] = useState<Record<string, boolean>>({})
   const count = qs.filter((q) => answers[q.key]?.trim()).length
-  function finish(confirm: boolean) {
+  function finish(confirm: boolean, next = advance) {
     save({
       ...p,
       designQA: {
@@ -45,7 +52,7 @@ export function Questions({ p, save, close, advance }: Props & { close: () => vo
       },
     })
     close()
-    advance?.()
+    next?.()
   }
   return (
     <Modal title="Confirm your design" close={close} wide>
@@ -75,6 +82,15 @@ export function Questions({ p, save, close, advance }: Props & { close: () => vo
                     set({ ...answers, [key]: choice === 'Other' ? '' : choice })
                   }}
                 >
+                  {choice !== 'Other' && (key === 'motion' || key === 'models') && (
+                    <MotionSample
+                      type={
+                        key === 'motion'
+                          ? ['still', 'fade', 'slide'][options.indexOf(choice)]
+                          : ['photo', 'cube', 'mix'][options.indexOf(choice)]
+                      }
+                    />
+                  )}
                   {choice}
                 </button>
               ))}
@@ -91,7 +107,7 @@ export function Questions({ p, save, close, advance }: Props & { close: () => vo
           )
         })}
       </div>
-      <div className="row between">
+      <div className="row between" style={{ flexWrap: 'wrap' }}>
         <Button
           variant="outline"
           onClick={() =>
@@ -100,6 +116,16 @@ export function Questions({ p, save, close, advance }: Props & { close: () => vo
         >
           {p.designQA?.confirmed ? 'Cancel' : 'Review later'}
         </Button>
+        {openBrief && (
+          <BriefChoice
+            p={p}
+            stage="confirmation"
+            open={() => {
+              const unchanged = qs.every(({ key }) => answers[key] === p.designQA?.answers[key])
+              finish(!!p.designQA?.confirmed && unchanged, openBrief)
+            }}
+          />
+        )}
         <Button disabled={count !== qs.length} onClick={() => finish(true)}>
           {advance ? 'Confirm & continue to Technical' : 'Confirm answers'}
         </Button>

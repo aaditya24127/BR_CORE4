@@ -4,22 +4,56 @@ import { Button } from '../ui'
 import { useBR } from '../use-br'
 import { projectContext, decodeChoice } from '../br'
 import { modes, type Project } from '../model'
+import { guidance } from '../language'
+import { stageItems, conflicts } from '../planning'
 import { levels, type Decision } from './schema'
 import { Choose } from './controls'
 import { plan, relevant } from './plan'
+import { Deck } from '../deck'
+import { useNavigate } from 'react-router-dom'
+const explanations: Record<string, string> = {
+  auth: 'A guest can use the site without creating an account.',
+  roles: 'Think about who can see, change or remove information.',
+  data: 'A backup is a spare copy. Decide how much recent work you could afford to lose.',
+  privacy: 'Choose what you need to keep and when it can be deleted.',
+  notify: 'Think about who needs a message when something changes.',
+  performance: 'Choose what people should see first on a slow phone connection.',
+  access: 'Consider someone using a small screen, a keyboard or a screen reader.',
+  integrate: 'If your team already uses another tool, decide whether the site needs to talk to it.',
+  deploy: 'Decide who will put the site online and fix problems later.',
+  retry: 'Imagine the internet cuts out just after someone presses Send.',
+  recovery: 'Choose how someone can get back into their account safely.',
+  payments: 'Consider where shoppers will enter payment details.',
+  charged: 'Imagine money left the bank but the customer cannot see their order.',
+  stock: 'Two shoppers may try to buy the last item at the same time.',
+  refund: 'Decide who checks a return before anyone gets money back.',
+  fan: 'Decide whether one person can vote more than once.',
+  slots: 'Two people may want the same appointment. Decide who gets it and what the other person sees.',
+  search: 'Think about someone who does not know the exact name of an item.',
+  reports: 'Decide what information would help you run the business.',
+}
 export default function TechnicalStudio({
   p,
   save,
   demo,
+  finish,
 }: {
   p: Project
   save: (p: Project) => void
   demo: boolean
+  finish?: () => void
 }) {
+  const go = useNavigate()
   const [rate, setRate] = useState(''),
     [days, setDays] = useState(''),
     [currency, setCurrency] = useState('USD')
-  const [topic, pick] = useState('auth'),
+  const [topic, pick] = useState(() =>
+      finish && p.technical
+        ? relevant(p, p.technical.rows).find(([key]) =>
+            ['Suggested', 'Revisit'].includes(p.technical?.rows[key]?.status || 'Suggested'),
+          )?.[0] || 'auth'
+        : 'auth',
+    ),
     [query, filter] = useState('')
   const tech = plan(p, p.technical?.mode || p.mode, p.technical?.rows)
   const all = relevant(p, tech.rows)
@@ -110,8 +144,28 @@ export default function TechnicalStudio({
       [id]: { ...row, ...patch, ...(patch.origin === 'Client' ? { generatedBy: undefined } : {}) },
     }
     const next = plan(p, tech.mode, rows)
-    save({ ...p, skipTechnical: false, technical: next })
+    save({
+      ...p,
+      skipTechnical: false,
+      ...(finish && !p.design ? { skipDesign: true } : {}),
+      technical: next,
+    })
     announce('')
+    if (finish) {
+      if (
+        !patch.status ||
+        !['Approved', 'Rejected', 'Deferred', 'Developer review'].includes(patch.status)
+      )
+        return
+      const topics = relevant(p, next.rows)
+      const index = topics.findIndex(([key]) => key === id)
+      const nextTopic = [...topics.slice(index + 1), ...topics.slice(0, index)].find(([key]) =>
+        ['Suggested', 'Revisit'].includes(next.rows[key]?.status),
+      )
+      if (nextTopic) visit(nextTopic[0])
+      else finish()
+      return
+    }
     if (patch.status !== 'Approved') return
     const topics = relevant(p, next.rows)
     const index = topics.findIndex(([key]) => key === id)
@@ -146,7 +200,7 @@ export default function TechnicalStudio({
     refund: 'Payment provider and cancellation policy',
   }
   const guest =
-    (tech.rows.auth?.answer === 'Guest access' && tech.rows.auth.status === 'Approved') ||
+    (tech.rows.auth?.answer.startsWith('Guest access') && tech.rows.auth.status === 'Approved') ||
     /no login/i.test(p.request)
   const conflict =
     guest &&
@@ -156,6 +210,7 @@ export default function TechnicalStudio({
     p.skipDesign ? [] : p.design?.pages.flatMap((page) => page.content.map((c) => c.type)),
   )
   const warnings = [
+    ...conflicts({ ...p, technical: tech }).map((i) => i.message),
     guest && types.has('Login')
       ? 'A sign-in screen remains in a guest journey. Confirm whether accounts are optional.'
       : '',
@@ -209,7 +264,9 @@ export default function TechnicalStudio({
       'Handle provider outages and cancelled sign-in.',
     ],
   }
-  const critical = p.items.filter((i) => i.priority === 'Critical')
+  const critical = stageItems({ ...p, technical: tech }).filter(
+    (i) => i.priority === 'Critical' && i.approval !== 'Rejected',
+  )
   const confirmed = critical.filter((i) => i.status === 'Confirmed').length
   const resolvedDesign =
     !p.skipDesign && !!p.design && JSON.stringify(p.design) === JSON.stringify(p.approvedDesign)
@@ -229,6 +286,92 @@ export default function TechnicalStudio({
         )
       : []
   const missing = all.filter(([key]) => !['Approved', 'Rejected'].includes(tech.rows[key].status))
+  if (finish) {
+    const at = all.findIndex(([key]) => key === id)
+    const following = [...all.slice(at + 1), ...all.slice(0, at)].find(([key]) =>
+      ['Suggested', 'Revisit'].includes(tech.rows[key].status),
+    )
+    return (
+      <Deck
+        identity={id}
+        title={title}
+        previous={all[at - 1]?.[1] || 'Design options'}
+        next={following?.[1] || (p.skipDesign || !p.design ? 'Design essentials' : 'Your brief')}
+        index={at + 1}
+        total={all.length}
+        back={() => (at ? visit(all[at - 1][0]) : go('#choose'))}
+      >
+        <div className="row between">
+          <span className="tag">Technical decision</span>
+          <small>{answered} resolved</small>
+        </div>
+        <h3>{question}</h3>
+        <p className="br-hint">{guidance(p) === 'Simple' ? explanations[id] || risk : risk}</p>
+        <div className="options tech-picks">
+          {[a, b, c].map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="technical-answer"
+                checked={row.answer === value}
+                onChange={() => apply({ answer: value, origin: 'Client', status: 'Revisit' })}
+              />
+              {value}
+            </label>
+          ))}
+        </div>
+        <div className="row between">
+          {tech.mode !== 'Manual' && (
+            <button className="link" onClick={() => (br.loading ? br.clear() : void chooseBR())}>
+              <Sparkles />
+              {br.loading ? 'Cancel suggestion' : 'Let BR Select'}
+            </button>
+          )}
+          <button className="link" onClick={() => apply({ status: 'Developer review' })}>
+            Let developer decide <ArrowRight />
+          </button>
+        </div>
+        {br.error && <small role="alert">{br.error}</small>}
+        {row.origin === 'BR' && row.answer && (
+          <small>BR suggested · {row.generatedBy || 'Built-in starting point'}</small>
+        )}
+        <details className="br-custom" open={!!row.answer && ![a, b, c].includes(row.answer)}>
+          <summary>Custom answer and acceptance criteria</summary>
+          <label>
+            Your answer
+            <textarea
+              maxLength={1000}
+              value={row.answer}
+              onChange={(e) => apply({ answer: e.target.value, origin: 'Client', status: 'Revisit' })}
+            />
+          </label>
+          <label>
+            Acceptance criteria
+            <textarea
+              maxLength={1200}
+              placeholder={check}
+              value={row.criteria}
+              onChange={(e) => apply({ criteria: e.target.value, status: 'Revisit' })}
+            />
+          </label>
+        </details>
+        <div className="row between">
+          <button className="link" onClick={() => apply({ status: 'Deferred' })}>
+            Skip
+          </button>
+          <button className="link" onClick={() => apply({ status: 'Rejected' })}>
+            Reject
+          </button>
+          <Button
+            disabled={!row.answer.trim() || br.loading}
+            onClick={() => apply({ status: 'Approved' })}
+          >
+            Approve & continue <ArrowRight />
+          </Button>
+        </div>
+      </Deck>
+    )
+  }
   return (
     <main className="technical-ed">
       <div className="row between">
@@ -291,6 +434,7 @@ export default function TechnicalStudio({
           </div>
           <h1>{title}</h1>
           <h3>{question}</h3>
+          {guidance(p) === 'Simple' && explanations[id] && <p className="br-hint">{explanations[id]}</p>}
           {[a, b, c].map((s) => (
             <button
               key={s}

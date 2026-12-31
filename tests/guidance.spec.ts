@@ -10,7 +10,9 @@ test('Selling apple clarifies what it means, delivers the editable draft, downlo
   const dialog = page.getByRole('dialog')
   await dialog.locator('textarea').fill('Create a website for me for selling apple')
   await dialog.getByText('Analyse request').click()
-  await expect(dialog).toContainText('When you say')
+  await page.getByText('Move to questions').click()
+  const card = page.locator('.br-current')
+  await expect(card).toContainText('When you say')
   for (const answer of [
     'Fresh apples',
     'Several varieties',
@@ -18,17 +20,20 @@ test('Selling apple clarifies what it means, delivers the editable draft, downlo
     'Farm pickup',
     'WhatsApp only',
   ]) {
-    await dialog.getByText(answer, { exact: true }).click()
-    await dialog.getByText('Continue', { exact: true }).click()
+    await card.getByText(answer, { exact: true }).click()
+    await card.getByText('Continue', { exact: true }).click()
   }
-  await dialog.getByText('Skip All').click()
+  await card.getByText('Skip All').click()
+  await page.getByText('Get brief', { exact: true }).click()
+  await page.getByText('Get brief now').click()
   await expect(dialog.locator('pre')).toContainText('By weight')
   await expect(dialog.locator('pre')).not.toContainText('Payment methods')
   await dialog.getByText('Edit Brief').click()
   const area = dialog.getByLabel('Editable brief')
   await area.fill((await area.inputValue()).replace('APPLE STORE', 'APPLE HARVEST'))
   await dialog.getByText('Save brief').click()
-  await page.getByText('View Brief').click()
+  await page.getByText('Get brief', { exact: true }).click()
+  await page.getByText('Get brief now').click()
   await expect(dialog.locator('pre')).toContainText('APPLE HARVEST')
   const event = page.waitForEvent('download')
   await dialog.getByText('Download draft PDF').click()
@@ -43,7 +48,8 @@ test('Selling apple clarifies what it means, delivers the editable draft, downlo
   await expect(page.locator('.site-Hero h3')).toHaveText('Fresh apples')
   await expect(page.locator('.site-Hero img')).toHaveAttribute('src', /orchard/)
   await expect(page.locator('.site-Cart,.site-Checkout')).toHaveCount(0)
-  await page.getByText('Generate Brief').click()
+  await page.getByText('Get brief', { exact: true }).click()
+  await page.getByText('Get brief now').click()
   await dialog.getByRole('link', { name: 'Review & approve' }).click()
   await dialog.getByText('Review later').click()
   await expect(page.locator('.br-document')).toContainText('APPLE HARVEST')

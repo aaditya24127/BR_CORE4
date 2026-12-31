@@ -346,12 +346,6 @@ export function Landing({ signed }: { signed: boolean }) {
                     Start New Project <ArrowRight />
                   </Link>
                 </Button>
-                <Button variant="outline" asChild>
-                  <Link to="/demo">
-                    <CirclePlay />
-                    Try Demo
-                  </Link>
-                </Button>
               </div>
               <div className="perks">
                 <span>
@@ -413,8 +407,8 @@ export function Landing({ signed }: { signed: boolean }) {
               <div>
                 <span>Client request</span>
                 <h3>“Build a modern online store with payments ASAP.”</h3>
-                <Link to="/demo">
-                  Explore the interactive example <ArrowRight />
+                <Link to={start}>
+                  Start your own brief <ArrowRight />
                 </Link>
               </div>
               <div>
@@ -447,7 +441,7 @@ export function Landing({ signed }: { signed: boolean }) {
               ],
               [
                 'Who can see my draft?',
-                'Your signed-in workspace keeps drafts private to your account. The interactive demo is temporary.',
+                'Drafts are private to your account until you share them. Demo accounts are temporary. Export your work before logging out.',
               ],
             ].map(([q, a]) => (
               <details key={q}>
@@ -477,7 +471,6 @@ export function Landing({ signed }: { signed: boolean }) {
                     Get Started Free <ArrowRight />
                   </Link>
                 </Button>
-                <Link to="/demo">Try Demo</Link>
               </div>
             </div>
           </div>

@@ -4,14 +4,16 @@ import { it, expect, afterEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { Landing } from '../src/landing'
 afterEach(cleanup)
-it('shows a navigable demo and signup path', () => {
+it('routes visitors to signup or login without an anonymous demo shortcut', () => {
   render(
     <MemoryRouter>
       <Landing signed={false} />
     </MemoryRouter>,
   )
   expect(screen.getByText('Start New Project').getAttribute('href')).toBe('/signup')
-  expect(screen.getAllByText('Try Demo')[0].getAttribute('href')).toBe('/demo')
+  expect(screen.getByText('Log In').getAttribute('href')).toBe('/login')
+  expect(screen.queryByText('Try Demo')).toBeNull()
+  expect(screen.getByText('Start your own brief').getAttribute('href')).toBe('/signup')
   fireEvent.click(screen.getByLabelText('Toggle navigation'))
   expect(screen.getByRole('navigation').className).toContain('show')
 })

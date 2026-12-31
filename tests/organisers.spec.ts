@@ -10,6 +10,7 @@ test('a short client round stays editable, with the complete list and original r
   await page.getByText('Paste New').click()
   await modal.locator('textarea').fill(request)
   await modal.getByText('Analyse request').click()
+  await page.getByText('Full workspace').click()
   const panel = page.locator('.questions')
   await expect(panel.locator('.question')).toHaveCount(7)
   await panel.getByRole('button', { name: 'Copy questions' }).click()

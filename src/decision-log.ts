@@ -1,5 +1,6 @@
 import { decisionStatus } from './editor/schema.ts'
 import type { Item, Project } from './model.ts'
+import { uiNotes } from './design-intent.ts'
 
 export function outcome(item: Item) {
   if (item.approval === 'Rejected') return 'Rejected'
@@ -21,6 +22,7 @@ export function stages(p: Project) {
           : p.design
             ? 'Selected · pending approval'
             : 'Not started'),
+    ...uiNotes(p),
     ...(!p.skipDesign && p.design
       ? ['Design confirmation — ' + (p.designQA?.confirmed ? 'Confirmed' : 'Pending review')]
       : []),

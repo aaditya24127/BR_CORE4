@@ -1,6 +1,6 @@
 # BriefReady · Discovery, design and developer handover
 
-This README covers the combined project after all four team branches have been merged into Part 1.
+BriefReady turns a project request into an editable brief. It separates confirmed details, unclear language and missing decisions, then guides the client through questions, optional visual design, technical choices and developer handover.
 
 ## Run locally
 
@@ -11,9 +11,15 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open the loopback URL printed by Vite. **Try Demo** opens a temporary, editable sample. **Get Started** creates a private local account with an email and password. Use test credentials. The local mode does not verify email or send reset links. Developers start in their shared inbox. Invitations appear in the app for existing accounts.
+Open the loopback URL printed by Vite. **Log in to demo account** on the login and signup screens opens an isolated workspace without credentials. **Get Started** creates a private local account with an email and password. Use test credentials. The local mode does not verify email or send reset links. Developers start in their shared inbox. Invitations appear in the app for existing accounts.
 
 Leave both Supabase settings empty to use the bundled development API. SQLite stores accounts, session digests, private projects, revision history, approved packages, grants and collaboration in .local/briefready.sqlite. Passwords are salted and hashed via Node scrypt. This local setup is intended for a single trusted computer. Do not expose the Vite server on a public network. Draft content is stored on disk without application-level encryption.
+
+## Guided review
+
+Paste a request such as "I need a simple website where people can book a haircut." Select **Analyse with BR**, review the original wording and evidence, then choose **Move to questions**. Each round has up to seven adaptive questions. **Get brief** opens the draft at any stage. The draft can be edited, copied and downloaded as PDF. Use **Full workspace** for the detailed checklist and follow-ups.
+
+Choose **Design your website** or **Skip design**. Approval opens the design confirmation questions before Technical. Skipping both stages still offers visual, animation and layout choices. Unanswered decisions stay open.
 
 ## Visual and technical design
 

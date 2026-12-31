@@ -133,9 +133,9 @@ const labels: Record<string, Kind> = {
   deadlines: 'Dates',
 }
 const vague =
-  /\b(?:maybe|could|might|optional(?:ly)?|possibly|if possible|around|roughly|about(?! (?:us|page|and)|,|$)|approximately|hop(?:e|ing)|unsure|whether|consider(?:ing)?|tentative(?:ly)?|ideally|tbd|tbc|nice[- ]to[- ]have|estimated|prefer(?:ably)?|perhaps|if time permits)\b/i
+  /\b(?:maybe|could|might|optional(?:ly)?|possibly|if possible|around|roughly|about(?=\s+(?:[$£€₹\d]|a |an |one|two|three|four|five|six|seven|eight|nine|ten|half|a few))|approximately|hop(?:e|ing)|unsure|whether|consider(?:ing)?|tentative(?:ly)?|ideally|tbd|tbc|nice[- ]to[- ]have|estimated|prefer(?:ably)?|perhaps|if time permits)\b/i
 const negative =
-  /\b(?:no(?! more than| later than)|not(?! only| more than| later than)|without|exclud(?:e|ing)|skip|avoid|don['’]t|never|doesn['’]t)\b/i
+  /\b(?:no(?! more than| later than| idea\b| clue\b)|not(?! only| more than| later than)|without|exclud(?:e|ing)|skip|avoid|don['’]t(?! know\b)|never|doesn['’]t)\b/i
 const datePattern =
   /\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/. -]\d{1,2}[/. -](?:\d{4}|\d{2})|(?:\d{1,2}(?:st|nd|rd|th)?(?:\s+of)?\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:\s+(?:\d{4}|\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?))?|(?:\d+|one|two|three|four|five|six|eight|ten|twelve)(?:\s*(?:[-–]|to)\s*\d+)?\s*(?:business |working )?(?:days?|weeks?|months?)|(?:next |this )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:the )?end of (?:this |next )?(?:week|month|year)|tomorrow|today|next (?:week|month|year)|Q[1-4](?: \d{4})?)\b/gi
 const money =
@@ -262,7 +262,7 @@ const interaction =
 const behaviour =
   /\b(?:forms?(?: submissions?)?|submissions?|bookings?|orders?|checkout|payments?|sign[- ]?ups?|registrations?|system|website|site|app|platform|button|it)\s+(?:(?:must|should|shall|will|needs? to|that|which)\s+)?(?:automatically\s+)?(?:send|email|notif(?:y|ies)|redirect|display|show|save|trigger|create|open|validate|confirm|take|forward|generate|record|allow|enable|prevent|block|update|return|download|upload|accept|reject|require|support|process|calculate|store)(?:s|es)?\b/i
 const userAction =
-  /\b(?:users?|visitors?|customers?|admins?|members?|patients?|buyers?)\s+(?:must|should|shall|can|need to|will be able to)\s+(?:be able to\s+)?\w+/i
+  /\b(?:people|users?|visitors?|customers?|admins?|members?|patients?|buyers?)\s+(?:must|should|shall|can|need to|will be able to)\s+(?:be able to\s+)?\w+/i
 
 export function extractRequest(request: string) {
   const items: Item[] = []
@@ -279,6 +279,20 @@ export function extractRequest(request: string) {
     reason = 'The wording is tentative.',
   ) {
     quote = quote.trim()
+    if (
+      title === 'Website' &&
+      kind === 'Deliverables' &&
+      !unclear &&
+      /^(?:web ?site|site)$/i.test(quote) &&
+      items.some(
+        (i) =>
+          i.title === 'Website' &&
+          i.kind === 'Deliverables' &&
+          i.status === 'Confirmed' &&
+          /^(?:web ?site|site)$/i.test(i.quote),
+      )
+    )
+      return
     const key = [kind, quote.toLowerCase(), kind === 'Dates' ? title : ''].join('|')
     if (!quote || quote.length > 500 || items.length >= 175 || seen.has(key) || !request.includes(quote))
       return
@@ -388,6 +402,12 @@ export function extractRequest(request: string) {
         /\b(?:will|shall|budget|deadline|launch|due|responsible for)\b/i.test(part))
     )
       heading = undefined
+    // A person's lack of knowledge isn't an exclusion or evidence for a new feature.
+    if (
+      /^(?:i|we) (?:have no (?:idea|clue)|don['’]t know) (?:what|how|where|why|who)\b/i.test(part) &&
+      !/\b(?:but|must|need|want|will)\b/i.test(part)
+    )
+      continue
     const uncertain = vague.test(part) || raw.trim().endsWith('?')
     const flow = interaction.exec(part) || behaviour.exec(part) || userAction.exec(part)
     const isList = !flow && heading && ['Features', 'Deliverables', 'Constraints'].includes(heading)
@@ -605,7 +625,12 @@ export function extractRequest(request: string) {
         /\b(?:with|include|including|add|and)\s+(?=(?:a |an |the )?(?:(?:contact|registration|booking|successful|online|enquiry) )?$)/i.exec(
           lead,
         )
-      const phrase = embedded ? part.slice(embedded.index + embedded[0].length) : part
+      const relative = /\bwhere\s+$/i.test(lead) && userAction.test(flow[0])
+      const phrase = relative
+        ? part.slice(flow.index)
+        : embedded
+          ? part.slice(embedded.index + embedded[0].length)
+          : part
       const excluded = negative.test(phrase) || (embedded && negative.test(lead))
       const site = website.exec(phrase)
       if (site && !excluded && !items.some((i) => i.title === 'Website'))
@@ -616,8 +641,9 @@ export function extractRequest(request: string) {
         phrase,
         uncertain,
       )
-      if (!embedded) continue
-      part = part.slice(0, embedded.index).trim()
+      if (relative) part = lead.replace(/\bwhere\s+$/i, '').trim()
+      else if (embedded) part = part.slice(0, embedded.index).trim()
+      else continue
     }
     const matches: { title: string; kind: Kind; start: number; end: number; quote: string }[] = []
     for (const [label, pattern, work] of terms) {
@@ -672,7 +698,7 @@ export function extractRequest(request: string) {
       const no =
         negative.test(left) ||
         negative.test(exclusionScope) ||
-        /^\s*(?:is |are )?not (?:needed|required|wanted)/i.test(right)
+        /^\s*(?:(?:is |are )?not (?:needed|required|wanted)|(?:nahi|nhi|nahin)\b)/i.test(right)
       const unsure =
         raw.trim().endsWith('?') ||
         vague.test(left) ||

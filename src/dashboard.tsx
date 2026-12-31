@@ -40,6 +40,7 @@ import {
 import { Brand, Button, Modal } from './ui'
 import { readiness, modes, uid, unresolved, type Mode, type Project, type User } from './model'
 import { discover, detect } from './discovery'
+import { Processing, processingDelay } from './processing'
 import { ask, analyse, cloud, useProjects, change, flush, remove } from './api'
 const categories: [string, LucideIcon, string][] = [
   ['Website', Monitor, '#6438ea'],
@@ -162,7 +163,11 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
     setCat(category)
     setTimeout(() => input.current?.focus(), 50)
   }
+  const [processing, processRequest] = useState(false)
   async function save(p: Project, open = false) {
+    if (busy) return
+    const delay = open ? processingDelay() : null
+    if (open) processRequest(true)
     setBusy(true)
     setError('')
     try {
@@ -170,12 +175,14 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
       await flush()
       setDialog('')
       if (open) {
-        nav('/projects/' + p.id)
         void analyse(p)
+        await delay
+        if (input.current?.isConnected) nav('/projects/' + p.id)
       }
     } catch (e) {
       setError((e as Error).message)
     } finally {
+      processRequest(false)
       setBusy(false)
     }
   }
@@ -209,6 +216,7 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
   }
   return (
     <div className="dashboard">
+      {processing && <Processing />}
       {menu && <button className="veil mobile" aria-label="Close menu" onClick={() => setMenu(false)} />}
       <aside className={'side ' + (menu ? 'visible' : '')}>
         <Brand />
@@ -537,7 +545,9 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
               <p>
                 {user.name} · {user.role}
                 <br />
-                {user.email}
+                {user.demo
+                  ? 'This workspace is temporary. Export your drafts before logging out.'
+                  : user.email}
               </p>
               <Button onClick={() => exit().catch((e) => setError(e.message))}>
                 <LogOut />

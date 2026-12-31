@@ -1,5 +1,7 @@
 import type { Project } from '../model'
 import type { Technical } from './schema'
+import { chatOnly, chosen, offsiteBooking, receptionEmail, serviceBooking } from '../intake.ts'
+import { intent, interpret } from '../language.ts'
 const decisions = [
   [
     'auth',
@@ -194,43 +196,202 @@ const decisions = [
 ]
 export function relevant(p: Project, rows: Technical['rows']) {
   const s =
-    p.request +
+    interpret(p.request) +
     ' ' +
-    p.items.map((i) => i.answer).join(' ') +
+    p.items
+      .filter((i) => i.approval === 'Approved')
+      .map((i) => i.answer)
+      .join(' ') +
     ' ' +
     (p.skipDesign ? '' : p.design?.pages.flatMap((a) => a.content.map((b) => b.type)).join(' ') || '')
-  const external = /whatsapp only|enquir(?:y|ies) only|external checkout/i.test(s)
-  const shop = !external && /\b(?:store|shop|cart|commerce|ecommerce|products|checkout)\b/i.test(s)
+  const chat = chatOnly(p)
+  const trial = receptionEmail(p)
+  const booking =
+    (serviceBooking(intent(p)) || !!chosen(p, 'follow-reserve')) && p.category !== 'E-Commerce'
+  const staff =
+    (chosen(p, 'booking-path') || chosen(p, 'follow-reserve')) === 'Request a time for staff approval'
+  const inPerson = /^(Pay at the visit|No charge)$/.test(chosen(p, 'booking-fee'))
+  const external = chat || /enquir(?:y|ies) only|external checkout/i.test(s)
+  const shop =
+    !external &&
+    (/\b(?:store|shop|cart|commerce|ecommerce|checkout)\b/i.test(s) ||
+      (!booking && /\bproducts\b/i.test(s)))
   const pay =
     !external &&
+    !inPerson &&
     !/(?:without|no) (online )?payments?/i.test(s) &&
-    (shop || /payments?|sell tickets/i.test(s))
+    (shop || /payments?|sell tickets/i.test(s) || /online/i.test(chosen(p, 'booking-fee')))
   const fan = /predict/i.test(s) && !/no (fan )?predictions/i.test(s)
   const account = rows.auth?.status === 'Approved' ? rows.auth.answer : ''
-  return decisions.filter(
-    ([id]) =>
-      (
-        ({
-          payments: pay,
-          charged:
-            pay &&
-            rows.payments?.status !== 'Rejected' &&
-            !(rows.payments?.status === 'Approved' && rows.payments.answer === 'Cash on delivery'),
-          stock: shop,
-          refund: pay,
-          fan,
-          slots: /booking|appointment|clinic|hospital|reservation/i.test(s),
-          recovery: !account || account === 'Email and password',
-        }) as Record<string, boolean>
-      )[id] ?? true,
-  )
+  const guestOnly =
+    chosen(p, 'account') === 'Guest only' ||
+    chosen(p, 'vague-simple').includes('No sign-up') ||
+    /\b(?:without|no) (?:an? )?(?:sign[- ]?up|login|account)\b/i.test(s)
+  const variants = chosen(p, 'sale-variants')
+  const paymentMethods = chosen(p, 'payments')
+  const needsForm = /\b(?:form|registration|booking|appointment|submission)s?\b/i.test(s)
+  return decisions
+    .filter(
+      ([id]) =>
+        (
+          ({
+            payments: pay,
+            charged:
+              pay &&
+              rows.payments?.status !== 'Rejected' &&
+              !(rows.payments?.status === 'Approved' && rows.payments.answer === 'Cash on delivery'),
+            stock: shop,
+            refund: pay,
+            fan,
+            slots: booking
+              ? !offsiteBooking(p)
+              : /booking|appointment|clinic|hospital|reservation/i.test(s),
+            recovery:
+              !guestOnly && (account === 'Email and password' || (!account && !chat && !booking)),
+            notify: (!chat && !offsiteBooking(p)) || /notifications?/i.test(s) || (chat && needsForm),
+            retry: (!chat && !offsiteBooking(p)) || (chat && needsForm),
+            search: (!chat && !booking) || /search|filter/i.test(s),
+            reports: (!chat && !booking) || /analytics|report/i.test(s),
+          }) as Record<string, boolean>
+        )[id] ?? true,
+    )
+    .map((row) => {
+      if (guestOnly && booking && row[0] === 'auth')
+        return [
+          'auth',
+          'Authentication',
+          'How can customers manage their visit without a password?',
+          'Guest access',
+          'Guest access with a private link',
+          'Guest access with staff assistance',
+          'Avoid exposing one customer’s appointment to another.',
+          'Request a time without signing in and verify that another visitor cannot view it.',
+        ]
+      if (staff && row[0] === 'notify' && chosen(p, 'follow-reply')) {
+        const channel = chosen(p, 'follow-reply').slice(0, 80)
+        return [
+          'notify',
+          'Booking notifications',
+          'You chose ' + channel + '. How should staff know a request needs attention?',
+          'Email staff',
+          'Show a pending list',
+          'Use a calendar alert',
+          'Use ' + channel + ' for the customer only after review.',
+          'A new request alerts staff. Send the decision via ' + channel + ' after staff review.',
+        ]
+      }
+      if (guestOnly && shop && row[0] === 'auth')
+        return [
+          'auth',
+          'Authentication',
+          'How should guests check their order without creating an account?',
+          'Guest access with confirmation screen',
+          'Guest access with email receipt',
+          'Guest access with private order link',
+          'Customers should only be able to access their own orders.',
+          'Complete a purchase without signing in. A guest cannot see someone else’s order.',
+        ]
+      if (shop && row[0] === 'stock' && variants && !/no variants/i.test(variants))
+        return [
+          'stock',
+          'Last item race',
+          'Two customers choose the last item with the same options. Who gets it?',
+          ...row.slice(3, 6),
+          'Check stock for each combination of ' + variants.slice(0, 150) + '.',
+          'Sell the last item once. Keep other variants available and show the agreed stock status to the other customer.',
+        ]
+      if (row[0] === 'payments' && paymentMethods && !/cash on delivery/i.test(paymentMethods))
+        return [
+          'payments',
+          'Payments',
+          'How should customers pay using ' + paymentMethods.slice(0, 150) + '?',
+          'Hosted payment page',
+          'Embedded payment form',
+          'Secure payment link',
+          'A hosted page can take the customer off the site. Verify the result when they return.',
+          'Test each selected method, verify success before confirming the order and avoid duplicate charges.',
+        ]
+      if (staff && row[0] === 'slots')
+        return [
+          'slots',
+          'Appointment conflicts',
+          'Two customers ask for the same time. How should staff handle the requests?',
+          'Review in order received',
+          'Offer a different time',
+          'Keep a waiting list',
+          'A request is not a confirmed appointment. Staff must approve the chosen time.',
+          'Both requests start as pending. Only one can be approved for the same time and staff member.',
+        ]
+      if (staff && row[0] === 'notify')
+        return [
+          'notify',
+          'Booking notifications',
+          'How should staff and customers hear about requests and confirmations?',
+          'Email both',
+          'Email staff and call the customer',
+          'Text both with permission',
+          'Tell the customer whether the time is pending or confirmed.',
+          'A new request alerts staff. A confirmation goes out only after approval.',
+        ]
+      if (staff && row[0] === 'integrate')
+        return [
+          'integrate',
+          'Appointment calendar',
+          'Where should staff check the available times?',
+          'Check manually',
+          'Use a shared calendar',
+          'Connect an existing booking tool',
+          'An external calendar needs access and a plan for downtime.',
+          'Staff can check the time before approving it and cannot double-book the same slot.',
+        ]
+      if (trial && row[0] === 'notify')
+        return [
+          'notify',
+          'Trial notifications',
+          'Who should hear about each trial request?',
+          'Email reception only',
+          'Email reception and send a receipt',
+          'Email reception and copy the instructor',
+          'A request receipt must not promise a confirmed place.',
+          'Reception receives one email per valid trial request. Retrying does not send a duplicate.',
+        ]
+      if (trial && row[0] === 'integrate')
+        return [
+          'integrate',
+          'Trial email delivery',
+          'What if the message to reception cannot be delivered?',
+          'Show an error and offer retry',
+          'Save privately and retry',
+          'Alert a staff member',
+          'Keep failed requests visible without promising a place.',
+          'Simulate email failure and check that the visitor is not shown a false confirmation.',
+        ]
+      if (chat && row[0] === 'integrate')
+        return [
+          'integrate',
+          'WhatsApp enquiries',
+          'What should the WhatsApp button open?',
+          'Chat with a suggested message',
+          'Blank chat',
+          'Chat with the selected item',
+          'The customer should be able to edit the message before sending it.',
+          'On a phone, open the correct chat and check that no message is sent automatically.',
+        ]
+      return row
+    })
 }
 export function plan(p: Project, mode: string, prev: Technical['rows'] = {}): Technical {
   const rows: Technical['rows'] = {}
   for (const [id, title, , suggestion, , , , criteria] of relevant(p, prev)) {
     const r = prev[id]
+    if (r && r.title !== title && r.status !== 'Suggested') {
+      rows[id] = { ...r, title, status: 'Revisit', criteria }
+      continue
+    }
     rows[id] =
-      r && (r.status !== 'Suggested' || r.origin === 'Client' || (!!r.answer && mode !== 'Manual'))
+      r &&
+      r.title === title &&
+      (r.status !== 'Suggested' || r.origin === 'Client' || (!!r.answer && mode !== 'Manual'))
         ? r
         : {
             title,

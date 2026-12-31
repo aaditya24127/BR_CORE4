@@ -1,5 +1,41 @@
 import type { Design } from './editor/schema.ts'
 import type { Project } from './model.ts'
+export const uiPrompts = [
+  {
+    key: 'visuals',
+    label: 'Images and models',
+    question: 'How should products and illustrations appear?',
+    options: [
+      ['Still images', 'photo'],
+      ['Interactive 3D', 'cube'],
+      ['A mix of both', 'mix'],
+    ],
+  },
+  {
+    key: 'motion',
+    label: 'Motion',
+    question: 'How much movement would you like?',
+    options: [
+      ['No animation', 'still'],
+      ['Gentle fades', 'fade'],
+      ['Sliding elements', 'slide'],
+    ],
+  },
+  {
+    key: 'priority',
+    label: 'Page layout',
+    question: 'Which layout feels right for your visitors?',
+    options: [
+      ['Spacious and simple', 'space'],
+      ['Image-led', 'feature'],
+      ['Compact grid', 'grid-sample'],
+    ],
+  },
+] as const
+export function uiNotes(p: Project) {
+  if ((!p.skipDesign && p.design) || !p.uiPreferences) return []
+  return uiPrompts.map((q) => q.label + ' — ' + (p.uiPreferences?.[q.key] || 'To be confirmed'))
+}
 
 export function designQuestions(d: Design) {
   const blocks = d.pages.flatMap((a) => a.content)

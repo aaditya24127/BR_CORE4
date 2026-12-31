@@ -46,7 +46,10 @@ test('save, reopen, rotate and hand over an editable scene with local photograph
   await button('Approve design').click()
   await button('Review later').click()
   await expect(page).toHaveURL(/#technical$/)
-  await page.getByRole('link', { name: 'Visual Requirement Studio' }).click()
+  await page
+    .getByRole('navigation', { name: 'Project steps' })
+    .getByRole('link', { name: 'Design' })
+    .click()
   await expect(button('Approved')).toBeVisible()
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
   await page.goto('/projects/' + p.id + '#review')

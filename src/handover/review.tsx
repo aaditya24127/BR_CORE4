@@ -3,6 +3,8 @@ import { decide } from '../decisions'
 import { stages } from '../decision-log'
 import { DraftPDF } from '../draft'
 import { DesignCheck } from '../design-check'
+import { PlanCheck } from '../plan-check'
+import { stageItems } from '../planning'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Check, FileCheck2, Plus, Trash2, Save, Eye, Pencil, LockKeyhole } from 'lucide-react'
 import { Brand, Button, Modal, CopyAction } from '../ui'
@@ -257,6 +259,7 @@ export function Review({
               >
                 Edit development prompt
               </Button>
+              <PlanCheck p={p} />
               <DraftPDF p={p} structured text={plain(record)} />
               <DesignCheck p={p} save={save} />
               <CopyAction label="Copy draft prompt" value={section(record, 'Development prompt')} />
@@ -324,7 +327,7 @@ export function Review({
                 </button>
               </form>
               <CopyAction label="Copy checklist" value={section(record, 'Deliverables checklist')} />
-              {p.items
+              {stageItems(p)
                 .filter(
                   (q) =>
                     q.suggestion &&

@@ -45,6 +45,7 @@ import { Fold, Choose, Inspector, Notes, Color, Numeric } from './controls'
 import { Catalogue, products, Swatch } from './catalogue'
 import { upload, Visual } from './media'
 import Technical from './technical'
+import { BriefChoice } from '../deck'
 import { ElementInspector } from './element-inspector'
 import { imagePart, replaceImage, mediaKey, slot, heroTypes } from './elements'
 import { applyTheme, themeBlock } from './themes'
@@ -52,9 +53,15 @@ import './studio.css'
 import './visuals.css'
 const CreateVisual = lazy(() => import('./create-visual'))
 const Reference = lazy(() => import('./reference'))
-type Args = { project: Project; save: (p: Project) => void; demo: boolean; tech: boolean }
+type Args = {
+  project: Project
+  save: (p: Project) => void
+  demo: boolean
+  tech: boolean
+  guided: boolean
+}
 const stages = ['Design', 'Canvas', 'Properties']
-export default function Studio({ project: p, save, demo, tech }: Args) {
+export default function Studio({ project: p, save, demo, tech, guided }: Args) {
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [seed] = useState(() => p.design || compose(rank(p)[0], p))
@@ -372,7 +379,7 @@ export default function Studio({ project: p, save, demo, tech }: Args) {
         </div>
       </header>
       <div className="ed-sub">
-        <Link aria-label="Return to discovery" to="#discover">
+        <Link aria-label="Return to discovery" to={guided ? '#overview' : '#discover'}>
           <ArrowLeft /> <b>Project: {p.name}</b>
           <small>{p.skipDesign ? 'Skipped' : same ? 'Approved' : 'Draft'}</small>
         </Link>
@@ -403,8 +410,8 @@ export default function Studio({ project: p, save, demo, tech }: Args) {
           className="stage-skip"
           onClick={() => {
             if (tech) {
-              save({ ...p, skipTechnical: true })
-              navigate('#review')
+              save({ ...p, skipTechnical: true, ...(!p.design ? { skipDesign: true } : {}) })
+              navigate(guided && (p.skipDesign || !p.design) ? '#basics' : '#review')
             } else {
               save({ ...p, skipDesign: true })
               navigate('#technical')
@@ -419,10 +426,14 @@ export default function Studio({ project: p, save, demo, tech }: Args) {
             {same && !p.skipDesign ? 'Approved' : 'Approve design'}
           </Button>
         )}
-        <Button onClick={() => show('Project brief')}>
-          <FileText />
-          Generate Brief
-        </Button>
+        {guided ? (
+          <BriefChoice p={p} stage={tech ? 'technical' : 'design'} open={() => show('Project brief')} />
+        ) : (
+          <Button onClick={() => show('Project brief')}>
+            <FileText />
+            Generate Brief
+          </Button>
+        )}
       </div>
     </>
   )
@@ -860,6 +871,7 @@ export default function Studio({ project: p, save, demo, tech }: Args) {
           save={save}
           close={() => setConfirming(false)}
           advance={() => navigate('#technical')}
+          openBrief={guided ? () => show('Project brief') : undefined}
         />
       )}
       {content}

@@ -1,8 +1,9 @@
 import { reconcile } from './reconcile'
 import { create } from 'zustand'
-import { projectSchema, item, type Project, type User } from './model'
+import { projectSchema, item, demoUser, type Project, type User } from './model'
 import { checkAdvice, type Input } from './assist'
-import { projectAnswers, brInput, providerName, checkOptions, type SuggestionInput } from './br'
+import { brInput, providerName, checkOptions, type SuggestionInput } from './br'
+import { analystInput, usableQuestion } from './analyst'
 export const cloud = !!import.meta.env.VITE_SUPABASE_URL
 async function init() {
   if (!cloud) return null
@@ -36,6 +37,7 @@ export async function me() {
   const {
     data: { user },
   } = await c.auth.getUser()
+  if (user?.is_anonymous) return demoUser(user.id)
   return user
     ? ({
         id: user.id,
@@ -44,6 +46,16 @@ export async function me() {
         role: user.user_metadata.role || 'Client',
       } as User)
     : null
+}
+export async function signInDemo() {
+  const c = await client
+  if (!c) return request<User>('demo-login', {})
+  const { data, error } = await c.auth.signInAnonymously({
+    options: { data: { name: 'Demo Account', role: 'Client' } },
+  })
+  if (error || !data.user)
+    throw Error('Demo login is unavailable right now. You can still use your email.')
+  return demoUser(data.user.id)
 }
 export async function sign(
   signup: boolean,
@@ -73,10 +85,11 @@ export async function logout() {
   const { error } = await c.auth.signOut()
   if (error) throw error
 }
-export async function ask(input: Input) {
+export async function ask(input: Input, signal?: AbortSignal) {
   const c = await client
   const jwt = (await c?.auth.getSession())?.data.session?.access_token
-  return checkAdvice(await request('assist', input, 'POST', jwt), input)
+  const raw = await request<{ provider?: unknown }>('assist', input, 'POST', jwt, signal)
+  return { ...checkAdvice(raw, input), provider: providerName.safeParse(raw?.provider).data }
 }
 export async function suggest(input: SuggestionInput, signal?: AbortSignal) {
   const data = brInput.parse(input)
@@ -129,22 +142,18 @@ export async function analyse(p: Project) {
     useAnalysis.setState((s) => ({ reviews: { ...s.reviews, [p.id]: label } }))
   mark('BR is checking for a missed decision…')
   try {
-    const advice = await ask({
-      request: p.request,
-      answers: projectAnswers(p),
-      focus: p.items.some((i) => i.id === 'sale-kind')
+    const input = analystInput(
+      p,
+      false,
+      p.items.some((i) => i.id === 'sale-kind')
         ? 'Use the confirmed kind of product. Ask about one missing item on its product detail page. Do not repeat questions on payment, variants or delivery.'
         : /wwe|wrestl/i.test(p.request)
           ? 'Focus on which information a match card should show. Do not discuss tickets.'
-          : 'Extract a key feature or responsibility from the exact request. Identify a decision about how it works. Ask one question specific to that feature.',
-    })
-    const current = useProjects.getState().projects.find((r) => r.id === p.id)
-    if (
-      !current ||
-      current.mode === 'Manual' ||
-      current.items.find((i) => i.id === 'sale-kind')?.answer !==
-        p.items.find((i) => i.id === 'sale-kind')?.answer
+          : '',
     )
+    const advice = await ask(input)
+    const current = useProjects.getState().projects.find((r) => r.id === p.id)
+    if (!current || current.mode === 'Manual' || analystInput(current).answers !== input.answers)
       return mark('')
     const skipped = current.items
       .filter((i) => i.question)
@@ -177,6 +186,7 @@ export async function analyse(p: Project) {
       )
     if (
       covered ||
+      !usableQuestion(current, advice) ||
       (/ticket/i.test(advice.topic + ' ' + advice.question + ' ' + advice.suggestion) &&
         current.items.some((i) => i.title === 'Ticketing'))
     ) {

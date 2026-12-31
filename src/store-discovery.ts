@@ -1,6 +1,22 @@
 import { item, type Item } from './model'
 
+export const clothing =
+  /\b(?:t[- ]?shirts?|shirts?|tees|hoodies|sweatshirts?|dresses|clothes|clothing|apparel|jeans|jackets?|sneakers?|footwear|shoes?)\b/i
+
 export function salesSubject(request: string) {
+  // Only treat a known product, not an audience ("store for parents"), as stock.
+  const storefront =
+    /\b(?:online )?(?:store|shop|marketplace) for (?:my |our |some )?([^.,;!?\n]{1,90})/i.exec(request)
+  if (
+    storefront &&
+    !/\b(?:no|without|not|don't want) (?:an? )?$/i.test(request.slice(0, storefront.index))
+  ) {
+    const product = storefront[1]
+      .split(/\s+(?:with|online|on|via|for|in|by|that|asap|using|to|and we|and I)\b/i)[0]
+      .trim()
+    if (clothing.test(product) && !/\b(?:sell|selling|buyers?|customers?)\b/i.test(product))
+      return product
+  }
   const match = /\b(?:sell(?:ing)?|retail(?:ing)?)\s+(?:my |our |some |an? )?([^.,;!?\n]{1,90})/i.exec(
     request,
   )
@@ -79,6 +95,14 @@ export function storeQuestions(items: Item[], request: string) {
           ),
           true,
         )
+    } else if (clothing.test(product)) {
+      ask(
+        'sale-variants',
+        'Product options',
+        'Which options should shoppers choose for ' + product + '?',
+        ['Size', 'Colour', 'Fit', 'Design'],
+        true,
+      )
     } else if (devices) {
       ask(
         'sale-models',

@@ -263,7 +263,39 @@ label > input:is([type='radio'], [type='checkbox']) {
   gap: 16px;
 }
 .auth form {
-  margin: 22px 0;
+  margin: 15px 0 20px;
+}
+.demo-login {
+  margin: 20px 0 16px;
+  text-align: center;
+}
+.demo-login .btn {
+  width: 100%;
+  border: 1px solid #d9d1ff;
+  min-height: 46px;
+}
+.demo-login .btn:hover {
+  background: #e7e1ff;
+}
+.auth .demo-login small {
+  margin: 9px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 .veil {
   position: fixed;

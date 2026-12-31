@@ -2,13 +2,20 @@ import { ChecklistEditor } from './checklist-editor'
 import { kindOf, kinds, scopeKinds, responsibilityOf, type Kind } from './scope'
 import { DraftPDF, editedProject, BriefPreview } from './draft'
 import { DesignCheck } from './design-check'
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { lazy } from 'react'
 import { useBR } from './use-br'
-import { projectContext, projectAnswers, decodeChoice } from './br'
+import { projectContext, decodeChoice } from './br'
+import { analystInput, usableQuestion } from './analyst'
+import { guidance, unknownAnswer } from './language'
+import { stageItems, conflicts } from './planning'
+import { PlanCheck, RoundReview } from './plan-check'
+import { adapt } from './adaptive'
 const Handover = lazy(() => import('./handover'))
 const Studio = lazy(() => import('./editor/studio'))
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Journey, type QuestionCard } from './journey'
+import { Processing, processingDelay } from './processing'
 import {
   ArrowRight,
   ArrowLeft,
@@ -87,6 +94,7 @@ function Head({
   )
 }
 function Question({
+  inline,
   demo,
   q,
   p,
@@ -95,6 +103,7 @@ function Question({
   close,
   edit,
 }: {
+  inline?: QuestionCard
   demo: boolean
   q: Item
   p: Project
@@ -103,9 +112,21 @@ function Question({
   close: () => void
   edit: () => void
 }) {
-  const [choices, select] = useState<string[]>([]),
-    [other, custom] = useState(false),
-    [text, setText] = useState(''),
+  const prior = inline && q.approval === 'Approved' ? q.answer : ''
+  const previous = q.options.includes(prior)
+    ? [prior]
+    : q.multi
+      ? q.options.filter((s) => prior.split(', ').includes(s))
+      : []
+  const customText = previous.length
+    ? prior
+        .split(', ')
+        .filter((s) => !previous.includes(s))
+        .join(', ')
+    : prior
+  const [choices, select] = useState<string[]>(previous),
+    [other, custom] = useState(!!customText),
+    [text, setText] = useState(customText),
     [rec, setRec] = useState(''),
     [err, error] = useState('')
   const context = projectContext(p)
@@ -113,17 +134,38 @@ function Question({
   const loading = br.loading
   const [source, labelSource] = useState('')
   const answer = [...choices, ...(other && text.trim() ? [text.trim()] : [])].join(', ')
+  const suggested =
+    (!!rec && rec === answer) ||
+    (!!q.brSuggested && q.answer === answer) ||
+    ((q.id.startsWith('idea-') || q.id.startsWith('model-')) && q.suggestion === answer)
+  const proposed = inline && answer.trim() ? decide(p, q, answer, suggested) : undefined
   function toggle(o: string) {
     br.clear()
     setRec('')
     if (!q.multi) {
       select([o])
       custom(false)
-    } else select(choices.includes(o) ? choices.filter((c) => c !== o) : [...choices, o])
+    } else {
+      const exclusive = /^(No variants|Nothing, fixed menu)$/i
+      select(
+        choices.includes(o)
+          ? choices.filter((c) => c !== o)
+          : exclusive.test(o)
+            ? [o]
+            : [...choices.filter((c) => !exclusive.test(c)), o],
+      )
+    }
   }
   async function selectBR() {
     error('')
     setRec('')
+    if (q.id.startsWith('model-') && q.suggestion && q.approval !== 'Rejected' && !q.options.length) {
+      custom(true)
+      setText(q.suggestion)
+      setRec(q.suggestion)
+      labelSource('BR review')
+      return
+    }
     if (
       [
         'sale-kind',
@@ -135,6 +177,17 @@ function Question({
         'budget',
         'date',
         'vague-asap',
+        'follow-call',
+        'follow-provider',
+        'follow-hours',
+        'follow-duration',
+        'follow-lengths',
+        'follow-notice',
+        'follow-sizes',
+        'follow-colours',
+        'follow-areas',
+        'follow-cutoff',
+        'follow-return-date',
       ].includes(q.id) ||
       ['Dates', 'Responsibilities'].includes(kindOf(q)) ||
       q.title === 'Budget'
@@ -169,8 +222,8 @@ function Question({
       void analyse(updated)
     next(updated, q.id)
   }
-  return (
-    <Modal title={q.title} close={close}>
+  const content = (
+    <>
       <div className="row between">
         <span className="tag">{q.priority}</span>
         <button className="link" onClick={edit}>
@@ -179,6 +232,10 @@ function Question({
         </button>
       </div>
       <h3>{q.question}</h3>
+      {q.id.startsWith('model-') && q.suggestion && (
+        <p className="br-hint">BR suggests an example to consider. {q.suggestion}</p>
+      )}
+      {guidance(p) === 'Simple' && <small className="br-hint">{simpleHelp(q)}</small>}
       {q.quote && !q.question.includes('“' + q.quote + '”') && <p>“{q.quote}”</p>}
       {q.multi && <small>Select one or more.</small>}
       <div className="options">
@@ -263,7 +320,10 @@ function Question({
         <button
           className="link"
           onClick={() => {
-            if (p.items.some((i) => i.id.startsWith('sale-'))) apply(skip(p))
+            if (inline) {
+              save(skip(p))
+              close()
+            } else if (p.items.some((i) => i.id.startsWith('sale-'))) apply(skip(p))
             else {
               save(skip(p))
               close()
@@ -274,23 +334,65 @@ function Question({
         </button>
         <Button
           disabled={!answer.trim() || loading}
-          onClick={() => apply(decide(p, q, answer, !!rec && rec === answer))}
+          onClick={() => apply(proposed ?? decide(p, q, answer, suggested))}
         >
-          {rec ? 'Approve' : 'Continue'} <ArrowRight />
+          {unknownAnswer(answer) ? 'Leave open' : rec ? 'Approve' : 'Continue'} <ArrowRight />
         </Button>
       </div>
       <small>Skipped answers stay open. BR suggestions need your approval.</small>
+    </>
+  )
+  return inline ? (
+    inline(content, proposed ?? p)
+  ) : (
+    <Modal title={q.title} close={close}>
+      {content}
     </Modal>
+  )
+}
+function simpleHelp(q: Item) {
+  const help: Record<string, string> = {
+    pages:
+      'A page has its own address. For a small business, one page with several sections can be enough.',
+    content: 'Think of who has permission to share your photos, logo and written details.',
+    complete: 'Imagine trying it on your phone. What would tell you it worked?',
+    'booking-path':
+      'A request waits for your reply. An instant booking promises the customer a free slot immediately.',
+    'booking-fee': 'You can take payment during the visit without handling money on the site.',
+    'follow-hours': 'Include closed days, breaks and any different weekend hours.',
+    'follow-staff': 'This decides whose free times the customer can choose.',
+    'follow-duration': 'Allow enough time to prepare for the next customer.',
+    'follow-reply': 'This is how customers will know whether to come in.',
+    'sale-stock': 'Choose what a shopper sees when the last item has sold.',
+    account: 'Guests can order without creating a password.',
+    'class-times': 'Think about what a parent needs to find the right session.',
+  }
+  return (
+    help[q.id] ||
+    (q.priority === 'Optional'
+      ? 'This is optional. You can come back to it later.'
+      : q.multi
+        ? 'Pick everything that applies. You can also describe your own choice.'
+        : 'Choose what fits your business. If you are unsure, skip this for now.')
   )
 }
 export function Discovery({ project }: { project?: Project }) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const [guidedDemo, setGuidedDemo] = useState(false)
+  const [processing, processRequest] = useState(false)
+  const guided = !!project || guidedDemo
+  const guide =
+    guided &&
+    ['', '#overview', '#questions', '#choose', '#technical', '#basics', '#finish'].includes(
+      location.hash,
+    )
   const [demo, setDemo] = useState(() => discover(example))
   const p = project || demo,
     save = project ? change : setDemo
   const { pending, error } = useProjects()
   const first =
-    !location.hash && !p.manual && !p.items.some((i) => i.answer)
+    !guide && !location.hash && !p.manual && !p.items.some((i) => i.answer)
       ? questions(p).find((i) => i.id.startsWith('sale-') && !i.skipped)
       : undefined
   const [filter, filterBy] = useState<Kind | 'All'>('All')
@@ -312,14 +414,15 @@ export function Discovery({ project }: { project?: Project }) {
     [sent, setSent] = useState(false)
   const analysis = useAnalysis((s) => s.reviews[p.id])
   const insight = p.items.find((i) => i.id === 'br-review' && i.approval === 'Open')
+  const resolved = stageItems(p)
   const qs = questions(p),
     open = qs.filter((q) => !q.skipped),
-    suggestions = p.items.filter(
+    suggestions = resolved.filter(
       (i) => i.status !== 'Confirmed' && i.suggestion && i.approval !== 'Rejected',
     )
   const generated = brief(p),
     document = dialog === 'Confirmed brief' ? confirmedBrief(p) : draftText(p)
-  const filtered = filter === 'All' ? p.items : p.items.filter((i) => kindOf(i) === filter)
+  const filtered = filter === 'All' ? resolved : resolved.filter((i) => kindOf(i) === filter)
   const completed = p.tasks.filter((t) => t.done).length
   const outdated = draftOutdated(p, generated)
   const close = () => {
@@ -334,9 +437,24 @@ export function Discovery({ project }: { project?: Project }) {
     edit(q)
     set('Answer')
   }
+  const handledLink = useRef('')
+  useEffect(() => {
+    if (
+      location.hash !== '#discover' ||
+      !location.state?.answerId ||
+      handledLink.current === location.key
+    )
+      return
+    const target = p.items.find((i) => i.id === location.state.answerId)
+    if (target) {
+      handledLink.current = location.key
+      question(target)
+    }
+  }, [location.key, location.hash, location.state?.answerId, p.items])
   function next(updated: Project, id: string) {
     const rest = questions(updated).filter((q) => !q.skipped && q.id !== id)
-    if (rest.length && answered + 1 < clientQuestionLimit) question(rest[0], answered + 1)
+    const related = rest.find((q) => q.priority === 'Critical' && !p.items.some((i) => i.id === q.id))
+    if (rest.length && answered + 1 < clientQuestionLimit) question(related || rest[0], answered + 1)
     else set('Draft brief')
   }
   function editRow(i: Item) {
@@ -368,11 +486,11 @@ export function Discovery({ project }: { project?: Project }) {
     wait(true)
     say('')
     try {
-      const a = await ask({
-        request: p.request,
-        answers: projectAnswers(p),
-        focus: focus || 'Find a missed decision specific to this request.',
-      })
+      const a = await ask(analystInput(p, !project, focus))
+      if (!usableQuestion(p, a)) {
+        say('That topic was already covered or outside the scope. Try a different focus.')
+        return
+      }
       edit(
         item(a.topic, { question: a.question, suggestion: a.suggestion, quote: a.quote, source: 'BR' }),
       )
@@ -385,7 +503,13 @@ export function Discovery({ project }: { project?: Project }) {
   }
   const check =
     location.state?.confirmDesign && p.design && !p.skipDesign && !p.designQA?.confirmed ? (
-      <DesignCheck key={location.key} p={p} save={save} auto />
+      <DesignCheck
+        key={location.key}
+        p={p}
+        save={save}
+        auto
+        openBrief={guide ? () => set('Draft brief') : undefined}
+      />
     ) : null
   if (location.hash === '#review' || location.hash.startsWith('#handover'))
     return (
@@ -394,388 +518,465 @@ export function Discovery({ project }: { project?: Project }) {
         {check}
       </>
     )
-  if (['#design', '#technical'].includes(location.hash))
+  if (!guide && ['#design', '#technical', '#technical-all'].includes(location.hash))
     return (
       <>
-        <Studio project={p} demo={!project} save={save} tech={location.hash === '#technical'} />
+        <Studio
+          project={p}
+          guided={guided}
+          demo={!project}
+          save={save}
+          tech={location.hash !== '#design'}
+        />
         {check}
       </>
     )
   return (
-    <div className="discovery">
-      <header className="work-head row between">
-        <Brand />
-        <nav className="row">
-          <span className="active">
-            <Search />
-            Discover
-          </span>
-          <Link to="#design">
-            <Palette />
-            Design
-          </Link>
-          <Link state={{ confirmDesign: !!p.design }} to="#technical">
-            <CodeXml />
-            Technical
-          </Link>
-          <Link state={{ confirmDesign: true }} to="#handover">
-            <FileText />
-            Handover
-          </Link>
-        </nav>
-        <div className="row">
-          {project ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                void flush()
-                  .then(() => {
-                    setSent(true)
-                    setTimeout(() => setSent(false), 2200)
-                  })
-                  .catch(() => {})
-              }}
-            >
-              {pending ? 'Saving…' : sent ? 'Saved ✓' : 'Save Draft'}
-            </Button>
-          ) : (
-            <Link to="/signup" className="link">
-              Sign up
-            </Link>
+    <div className={guide ? 'guided-workspace' : 'discovery'}>
+      {processing && <Processing />}
+      {check}
+      {guide ? (
+        <Journey
+          p={p}
+          demo={!project}
+          pending={!!pending}
+          save={save}
+          open={() => set('Draft brief')}
+          edit={editRow}
+          render={(q, advance, card) => (
+            <Question
+              key={q.id}
+              inline={card}
+              demo={!project}
+              q={q}
+              p={p}
+              save={save}
+              next={advance}
+              edit={() => editRow(q)}
+              close={() => navigate('#choose')}
+            />
           )}
-          <Button onClick={() => set('Draft brief')}>
-            View Brief <ArrowRight />
-          </Button>
-        </div>
-      </header>
-      <main>
-        <div className="work-title row between">
-          <div>
-            <Link to={project ? '/workspace' : '/'} className="link">
-              <ArrowLeft />
-              {project ? p.name : 'Interactive demo · Changes are temporary'}
-            </Link>
-            <h1>Requirement Discovery</h1>
-            <p>Turn a client request into a clear, actionable project brief.</p>
-          </div>
-          <div className="row">
-            <Button asChild>
-              <Link to="#design">
-                Design <ArrowRight />
-              </Link>
-            </Button>
-            <small title="Confirmed requirements divided by total requirements">
-              {readiness(p)}% clear{project && !pending && !error ? ' · Saved' : ''}
-            </small>
-            <select
-              aria-label="Assistance mode"
-              value={p.mode}
-              onChange={(e) => {
-                const mode = e.target.value as Mode
-                save({ ...(mode === 'Let BR Decide' ? skip(p) : p), mode })
-              }}
-            >
-              {modes.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            {project && p.mode !== 'Manual' && (
-              <Button
-                variant="soft"
-                onClick={() => {
-                  say('')
-                  set('Ask BR')
-                }}
-              >
-                <Sparkles />
-                Ask BR
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="board">
-          <section className="panel request">
-            <Head title="Client Request" subtitle="Original wording, preserved" icon={<MessageSquare />}>
-              {project ? (
-                <Link className="link" to="/workspace">
-                  New <Plus />
+        />
+      ) : (
+        <>
+          <header className="work-head row between">
+            <Brand />
+            <nav className="row">
+              {guided ? (
+                <Link className="active" to="#overview">
+                  <Search />
+                  Guided view
                 </Link>
               ) : (
-                <button className="link" onClick={() => openText('Try another request')}>
-                  Paste New
-                </button>
+                <span className="active">
+                  <Search />
+                  Discover
+                </span>
               )}
-            </Head>
-            <div className="request-content">
-              <div className="row">
-                <span className="avatar">C</span>
-                <div>
-                  <b>Client</b>
-                  <small>Original request</small>
-                </div>
-              </div>
-              <p>{p.request}</p>
-              {p.notes.map((n, i) => (
-                <p key={i}>{n}</p>
-              ))}
-            </div>
-            {p.mode !== 'Manual' && (insight || analysis) && (
-              <div className="recommend m-4" aria-live="polite">
-                <b className="row">
-                  <Sparkles />
-                  BR review
-                </b>
-                {insight ? (
-                  <>
-                    <p className="my-2">{insight.question}</p>
-                    <div className="row">
-                      <button className="link" onClick={() => question(insight)}>
-                        Review
-                      </button>
-                      <button
-                        className="link"
-                        onClick={() => save({ ...p, items: p.items.filter((i) => i !== insight) })}
-                      >
-                        Dismiss
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <small>{analysis}</small>
-                )}
-              </div>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                addFollowup()
-              }}
-            >
-              <textarea
-                aria-label="Follow-up"
-                maxLength={500}
-                placeholder="Add a follow-up or more details…"
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <div className="row between">
-                <small>Original stays unchanged</small>
-                <Button disabled={!note.trim()} aria-label="Add follow-up">
-                  <Send />
+              <Link to="#design">
+                <Palette />
+                Design
+              </Link>
+              <Link state={{ confirmDesign: !!p.design }} to="#technical">
+                <CodeXml />
+                Technical
+              </Link>
+              <Link state={{ confirmDesign: true }} to="#handover">
+                <FileText />
+                Handover
+              </Link>
+            </nav>
+            <div className="row">
+              {project ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void flush()
+                      .then(() => {
+                        setSent(true)
+                        setTimeout(() => setSent(false), 2200)
+                      })
+                      .catch(() => {})
+                  }}
+                >
+                  {pending ? 'Saving…' : sent ? 'Saved ✓' : 'Save Draft'}
                 </Button>
-              </div>
-            </form>
-          </section>
-          <section className="panel extracted">
-            <Head
-              title="Extracted Requirements"
-              subtitle="Review the evidence and fill in gaps"
-              icon={<Layers />}
-            >
-              <button
-                className="link"
-                onClick={() =>
-                  editRow(item('', { source: 'Client', kind: filter === 'All' ? 'Features' : filter }))
-                }
-              >
-                <Plus />
-                Add
-              </button>
-            </Head>
-            <div className="scope-filters" role="group" aria-label="Filter requirements">
-              {(['All', ...scopeKinds] as const).map((k) => {
-                const count =
-                  k === 'All' ? p.items.length : p.items.filter((i) => kindOf(i) === k).length
-                return (
-                  <button key={k} aria-pressed={filter === k} aria-label={k} onClick={() => filterBy(k)}>
-                    {k} <span>{count}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {filtered.length === 0 && (
-              <p className="scope-empty">No {filter.toLowerCase()} found. Use Add to record one.</p>
-            )}
-            {groups.map((g, n) => {
-              const rows = filtered.filter((i) => i.status === g),
-                Icon = icons[n],
-                limit = filter !== 'All' ? rows.length : n ? 3 : 4
-              if (filter !== 'All' && !rows.length) return null
-              return (
-                <div key={g} className={'group group' + n}>
-                  <div className="row">
-                    <Icon />
-                    <div>
-                      <h3>{g}</h3>
-                      <small>{explanations[n]}</small>
-                    </div>
-                    <b>{rows.length}</b>
-                  </div>
-                  {rows.slice(0, more.includes(g) ? undefined : limit).map((i) => (
-                    <button className="requirement" key={i.id} onClick={() => editRow(i)}>
-                      <Icon />
-                      <span>
-                        <b>{i.title}</b>
-                        {filter === 'All' && kindOf(i) !== 'Context' && (
-                          <em className="scope-type">{kindOf(i)}</em>
-                        )}
-                        <small>
-                          {n === 0
-                            ? i.approval === 'Evidence'
-                              ? '“' + i.quote + '”'
-                              : i.detail + ' · Approved'
-                            : n === 1
-                              ? (i.quote ? '“' + i.quote + '” — ' : '') + i.detail
-                              : i.question || i.detail}
-                        </small>
-                      </span>
-                      <Pencil />
-                    </button>
-                  ))}
-                  {rows.length > limit && (
-                    <button
-                      className="link"
-                      onClick={() =>
-                        expand(more.includes(g) ? more.filter((x) => x !== g) : [...more, g])
-                      }
-                    >
-                      {more.includes(g) ? 'Show less' : 'Show all ' + rows.length}
-                      <ChevronDown />
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </section>
-          <aside className="stack">
-            <section className="panel questions">
-              <Head
-                title="Prioritised Questions"
-                subtitle={open.length + ' to answer · ' + (qs.length - open.length) + ' skipped'}
-                icon={<MessageSquare />}
-              />
-              {top.length > 0 && (
-                <div className="client-questions">
-                  <b>{top.length} for the client</b>
-                  <CopyAction value={questionList(p, top)} label="Copy questions" />
-                </div>
+              ) : (
+                <Link to="/signup" className="link">
+                  Sign up
+                </Link>
               )}
-              <div className="priority-list">
-                {top.map((q, i) => (
-                  <button key={q.id} className="question" onClick={() => question(q)}>
-                    <span>{i + 1}</span>
-                    <div>
-                      <b>{q.title}</b>
-                      <p>{q.question}</p>
-                    </div>
-                  </button>
-                ))}
+              <Button onClick={() => set('Draft brief')}>
+                View Brief <ArrowRight />
+              </Button>
+            </div>
+          </header>
+          <main>
+            <div className="work-title row between">
+              <div>
+                <Link to={project ? '/workspace' : '/'} className="link">
+                  <ArrowLeft />
+                  {project ? p.name : 'Interactive demo · Changes are temporary'}
+                </Link>
+                <h1>Requirement Discovery</h1>
+                <p>Turn a client request into a clear, actionable project brief.</p>
               </div>
-              <div className="row between question-nav">
-                <button className="link" onClick={() => set('Questions')}>
-                  View all ({qs.length})
-                </button>
-                {open.length > 0 && (
-                  <button
-                    className="link"
+              <div className="row">
+                <Button asChild>
+                  <Link to="#design">
+                    Design <ArrowRight />
+                  </Link>
+                </Button>
+                <small title="Confirmed requirements divided by total requirements">
+                  {readiness(p)}% clear{project && !pending && !error ? ' · Saved' : ''}
+                </small>
+                <label className="guidance-select">
+                  Guidance
+                  <select
+                    aria-label="Question guidance"
+                    value={p.guidance || 'Auto'}
+                    onChange={(e) =>
+                      save({
+                        ...p,
+                        guidance:
+                          e.target.value === 'Auto'
+                            ? undefined
+                            : (e.target.value as Project['guidance']),
+                      })
+                    }
+                  >
+                    <option value="Auto">Auto · {guidance(p)}</option>
+                    <option>Simple</option>
+                    <option>Detailed</option>
+                  </select>
+                </label>
+                <select
+                  aria-label="Assistance mode"
+                  value={p.mode}
+                  onChange={(e) => {
+                    const mode = e.target.value as Mode
+                    save({ ...(mode === 'Let BR Decide' ? skip(p) : p), mode })
+                  }}
+                >
+                  {modes.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+                {p.mode !== 'Manual' && (
+                  <Button
+                    variant="soft"
                     onClick={() => {
-                      save(skip(p))
-                      set('Draft brief')
+                      say('')
+                      set('Ask BR')
                     }}
                   >
-                    Skip All
-                  </button>
+                    <Sparkles />
+                    Ask BR
+                  </Button>
                 )}
-                <button
-                  className="link"
-                  aria-label="Add question"
-                  onClick={() => editRow(item('', { source: 'Client' }))}
-                >
-                  <Plus />
-                  Add
-                </button>
               </div>
-            </section>
-            <section className="panel tasks">
-              <Head
-                title="Project checklist"
-                subtitle={completed + ' of ' + p.tasks.length + ' complete'}
-                icon={<Box />}
-              >
-                <button
-                  className="icon"
-                  aria-label="Add deliverable"
-                  disabled={p.tasks.length >= 200}
-                  onClick={() => manageTask()}
+            </div>
+            <div className="board">
+              <section className="panel request">
+                <Head
+                  title="Client Request"
+                  subtitle="Original wording, preserved"
+                  icon={<MessageSquare />}
                 >
-                  <Plus />
-                </button>
-              </Head>
-              <div className="check-actions">
-                <progress aria-label="Checklist progress" max={p.tasks.length || 1} value={completed} />
-                <button className="link" onClick={manageChecklist}>
-                  Edit checklist
-                </button>
-              </div>
-              <div className="task-scroll">
-                {p.tasks.map((t) => (
-                  <div className={'task' + (t.done ? ' is-done' : '')} key={t.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={t.done}
-                        onChange={() =>
-                          save({
-                            ...p,
-                            tasks: p.tasks.map((a) => (a.id === t.id ? { ...t, done: !t.done } : a)),
-                          })
-                        }
-                      />
-                      {t.title}
-                    </label>
+                  {project ? (
+                    <Link className="link" to="/workspace">
+                      New <Plus />
+                    </Link>
+                  ) : (
+                    <button className="link" onClick={() => openText('Try another request')}>
+                      Paste New
+                    </button>
+                  )}
+                </Head>
+                <div className="request-content">
+                  <div className="row">
+                    <span className="avatar">C</span>
+                    <div>
+                      <b>Client</b>
+                      <small>Original request</small>
+                    </div>
+                  </div>
+                  <p>{p.request}</p>
+                  {p.notes.map((n, i) => (
+                    <p key={i}>{n}</p>
+                  ))}
+                </div>
+                {p.mode !== 'Manual' && (insight || analysis) && (
+                  <div className="recommend m-4" aria-live="polite">
+                    <b className="row">
+                      <Sparkles />
+                      BR review
+                    </b>
+                    {insight ? (
+                      <>
+                        <p className="my-2">{insight.question}</p>
+                        <div className="row">
+                          <button className="link" onClick={() => question(insight)}>
+                            Review
+                          </button>
+                          <button
+                            className="link"
+                            onClick={() => save({ ...p, items: p.items.filter((i) => i !== insight) })}
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <small>{analysis}</small>
+                    )}
+                  </div>
+                )}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    addFollowup()
+                  }}
+                >
+                  <textarea
+                    aria-label="Follow-up"
+                    maxLength={500}
+                    placeholder="Add a follow-up or more details…"
+                    rows={3}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                  <div className="row between">
+                    <small>Original stays unchanged</small>
+                    <Button disabled={!note.trim()} aria-label="Add follow-up">
+                      <Send />
+                    </Button>
+                  </div>
+                </form>
+              </section>
+              <section className="panel extracted">
+                <Head
+                  title="Extracted Requirements"
+                  subtitle="Review the evidence and fill in gaps"
+                  icon={<Layers />}
+                >
+                  <button
+                    className="link"
+                    onClick={() =>
+                      editRow(
+                        item('', { source: 'Client', kind: filter === 'All' ? 'Features' : filter }),
+                      )
+                    }
+                  >
+                    <Plus />
+                    Add
+                  </button>
+                </Head>
+                <div className="scope-filters" role="group" aria-label="Filter requirements">
+                  {(['All', ...scopeKinds] as const).map((k) => {
+                    const count =
+                      k === 'All' ? p.items.length : p.items.filter((i) => kindOf(i) === k).length
+                    return (
+                      <button
+                        key={k}
+                        aria-pressed={filter === k}
+                        aria-label={k}
+                        onClick={() => filterBy(k)}
+                      >
+                        {k} <span>{count}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {filtered.length === 0 && (
+                  <p className="scope-empty">No {filter.toLowerCase()} found. Use Add to record one.</p>
+                )}
+                {groups.map((g, n) => {
+                  const rows = filtered.filter((i) => i.status === g),
+                    Icon = icons[n],
+                    limit = filter !== 'All' ? rows.length : n ? 3 : 4
+                  if (filter !== 'All' && !rows.length) return null
+                  return (
+                    <div key={g} className={'group group' + n}>
+                      <div className="row">
+                        <Icon />
+                        <div>
+                          <h3>{g}</h3>
+                          <small>{explanations[n]}</small>
+                        </div>
+                        <b>{rows.length}</b>
+                      </div>
+                      {rows.slice(0, more.includes(g) ? undefined : limit).map((i) => (
+                        <button className="requirement" key={i.id} onClick={() => editRow(i)}>
+                          <Icon />
+                          <span>
+                            <b>{i.title}</b>
+                            {filter === 'All' && kindOf(i) !== 'Context' && (
+                              <em className="scope-type">{kindOf(i)}</em>
+                            )}
+                            <small>
+                              {n === 0
+                                ? i.approval === 'Evidence'
+                                  ? '“' + i.quote + '”'
+                                  : i.detail + ' · Approved'
+                                : n === 1
+                                  ? (i.quote ? '“' + i.quote + '” — ' : '') + i.detail
+                                  : i.question || i.detail}
+                            </small>
+                          </span>
+                          <Pencil />
+                        </button>
+                      ))}
+                      {rows.length > limit && (
+                        <button
+                          className="link"
+                          onClick={() =>
+                            expand(more.includes(g) ? more.filter((x) => x !== g) : [...more, g])
+                          }
+                        >
+                          {more.includes(g) ? 'Show less' : 'Show all ' + rows.length}
+                          <ChevronDown />
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </section>
+              <aside className="stack">
+                {!!conflicts(p).length && <PlanCheck p={p} review={(q) => question(q)} />}
+                <section className="panel questions">
+                  <Head
+                    title="Prioritised Questions"
+                    subtitle={open.length + ' to answer · ' + (qs.length - open.length) + ' skipped'}
+                    icon={<MessageSquare />}
+                  />
+                  {top.length > 0 && (
+                    <div className="client-questions">
+                      <b>{top.length} for the client</b>
+                      <CopyAction value={questionList(p, top)} label="Copy questions" />
+                    </div>
+                  )}
+                  <div className="priority-list">
+                    {top.map((q, i) => (
+                      <button key={q.id} className="question" onClick={() => question(q)}>
+                        <span>{i + 1}</span>
+                        <div>
+                          <b>{q.title}</b>
+                          <p>{q.question}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="row between question-nav">
+                    <button className="link" onClick={() => set('Questions')}>
+                      View all ({qs.length})
+                    </button>
+                    {open.length > 0 && (
+                      <button
+                        className="link"
+                        onClick={() => {
+                          save(skip(p))
+                          set('Draft brief')
+                        }}
+                      >
+                        Skip All
+                      </button>
+                    )}
                     <button
-                      className="icon"
-                      aria-label={'Edit ' + t.title}
-                      onClick={() => manageTask(t.id, t.title)}
+                      className="link"
+                      aria-label="Add question"
+                      onClick={() => editRow(item('', { source: 'Client' }))}
                     >
-                      <Pencil />
+                      <Plus />
+                      Add
                     </button>
                   </div>
-                ))}
+                </section>
+                <section className="panel tasks">
+                  <Head
+                    title="Project checklist"
+                    subtitle={completed + ' of ' + p.tasks.length + ' complete'}
+                    icon={<Box />}
+                  >
+                    <button
+                      className="icon"
+                      aria-label="Add deliverable"
+                      disabled={p.tasks.length >= 200}
+                      onClick={() => manageTask()}
+                    >
+                      <Plus />
+                    </button>
+                  </Head>
+                  <div className="check-actions">
+                    <progress
+                      aria-label="Checklist progress"
+                      max={p.tasks.length || 1}
+                      value={completed}
+                    />
+                    <button className="link" onClick={manageChecklist}>
+                      Edit checklist
+                    </button>
+                  </div>
+                  <div className="task-scroll">
+                    {p.tasks.map((t) => (
+                      <div className={'task' + (t.done ? ' is-done' : '')} key={t.id}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={t.done}
+                            onChange={() =>
+                              save({
+                                ...p,
+                                tasks: p.tasks.map((a) => (a.id === t.id ? { ...t, done: !t.done } : a)),
+                              })
+                            }
+                          />
+                          {t.title}
+                        </label>
+                        <button
+                          className="icon"
+                          aria-label={'Edit ' + t.title}
+                          onClick={() => manageTask(t.id, t.title)}
+                        >
+                          <Pencil />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {!p.tasks.length && <p>Confirm requirements or add your first task.</p>}
+                  <CopyAction label="Copy checklist" value={checklist(p)} />
+                </section>
+                {p.mode !== 'Manual' && (
+                  <Button variant="soft" onClick={() => set('BR suggestions')}>
+                    <Sparkles /> Review BR suggestions ({suggestions.length})
+                  </Button>
+                )}
+              </aside>
+            </div>
+            <section className="panel briefbar row between">
+              <Head
+                title="Draft Brief"
+                subtitle={
+                  outdated
+                    ? 'Decisions changed. Your manual edits are preserved.'
+                    : 'Review the current requirements, decisions and open questions.'
+                }
+                icon={<FileText />}
+              />
+              <div className="row">
+                <Button variant="outline" onClick={() => set('Draft brief')}>
+                  <Eye />
+                  Preview
+                </Button>
+                <Button onClick={() => openText('Edit brief', document)}>
+                  <Pencil />
+                  Edit Brief
+                </Button>
               </div>
-              {!p.tasks.length && <p>Confirm requirements or add your first task.</p>}
-              <CopyAction label="Copy checklist" value={checklist(p)} />
             </section>
-            {p.mode !== 'Manual' && (
-              <Button variant="soft" onClick={() => set('BR suggestions')}>
-                <Sparkles /> Review BR suggestions ({suggestions.length})
-              </Button>
-            )}
-          </aside>
-        </div>
-        <section className="panel briefbar row between">
-          <Head
-            title="Draft Brief"
-            subtitle={
-              outdated
-                ? 'Decisions changed. Your manual edits are preserved.'
-                : 'Review the current requirements, decisions and open questions.'
-            }
-            icon={<FileText />}
-          />
-          <div className="row">
-            <Button variant="outline" onClick={() => set('Draft brief')}>
-              <Eye />
-              Preview
-            </Button>
-            <Button onClick={() => openText('Edit brief', document)}>
-              <Pencil />
-              Edit Brief
-            </Button>
-          </div>
-        </section>
-      </main>
+          </main>
+        </>
+      )}
       {dialog === 'Answer' && draft && (
         <Question
           demo={!project}
@@ -951,7 +1152,7 @@ export function Discovery({ project }: { project?: Project }) {
                           row.detail,
                           !!draft.brSuggested && draft.answer === row.detail,
                         )
-                      : { ...p, items, tasks: p.tasks.filter((t) => t.link !== row.id) },
+                      : adapt({ ...p, items, tasks: p.tasks.filter((t) => t.link !== row.id) }),
                   )
                   close()
                 }}
@@ -967,7 +1168,7 @@ export function Discovery({ project }: { project?: Project }) {
                     const items = p.items.some((i) => i.id === row.id)
                       ? p.items.map((i) => (i.id === row.id ? row : i))
                       : [...p.items, row]
-                    save({ ...p, items, tasks: p.tasks.filter((t) => t.link !== row.id) })
+                    save(adapt({ ...p, items, tasks: p.tasks.filter((t) => t.link !== row.id) }))
                     question(row)
                   }}
                 >
@@ -1086,6 +1287,18 @@ export function Discovery({ project }: { project?: Project }) {
                   <pre>{generated}</pre>
                 </details>
               )}
+              <PlanCheck p={p} review={(q) => question(q)} />
+              {dialog === 'Draft brief' && (
+                <RoundReview
+                  p={p}
+                  demo={!project}
+                  include={(q) => {
+                    if (p.items.length >= 250) return
+                    save({ ...p, items: [...p.items, q] })
+                    question(q)
+                  }}
+                />
+              )}
               <BriefPreview text={document} />
               <Button asChild>
                 <Link onClick={close} to="#design">
@@ -1145,14 +1358,17 @@ export function Discovery({ project }: { project?: Project }) {
               />
               <Button
                 disabled={!value.trim()}
-                onClick={() => {
+                onClick={async () => {
                   const created = discover(value)
+                  close()
+                  processRequest(true)
+                  await processingDelay()
+                  processRequest(false)
+                  setGuidedDemo(true)
                   setDemo(created)
                   filterBy('All')
                   expand([])
-                  const first = questions(created)[0]
-                  if (first?.id.startsWith('sale-')) question(first)
-                  else close()
+                  navigate('#overview')
                 }}
               >
                 Analyse request

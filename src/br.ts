@@ -241,7 +241,7 @@ export function exclusions(context: SuggestionInput['context']) {
     newsletter: excludes('newsletter|email signup'),
   }
 }
-function conflicts(text: string, context: SuggestionInput['context']) {
+export function conflicts(text: string, context: SuggestionInput['context']) {
   const deny = exclusions(context)
   const proposal = text
     .replace(
@@ -294,7 +294,7 @@ export function inferenceJob(input: InferenceInput) {
       prompt: JSON.stringify({
         ...input,
         request: clip(input.request, 3800),
-        answers: clip(input.answers, 1800),
+        answers: input.answers,
       }),
       maxTokens: 255,
     }
@@ -498,7 +498,9 @@ export function finishInference(value: unknown, input: InferenceInput, provider:
     const sentence = (text: string) => text.match(/^.+?[.!?](?=\s|$)/)?.[0] || text + '.'
     value = { options: [sentence(recommendation) + ' ' + sentence(reason)] }
   }
-  return 'task' in input ? { provider, options: checkOptions(value, input) } : checkAdvice(value, input)
+  return 'task' in input
+    ? { provider, options: checkOptions(value, input) }
+    : { ...checkAdvice(value, input), provider }
 }
 export function decodeChoice(key: string, options: string[]) {
   return options[alphabet.indexOf(key)]

@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
-import { projectSchema, type User } from '../src/model.ts'
+import { projectSchema, demoUser, type User } from '../src/model.ts'
 import { inferenceInput } from '../src/br.ts'
 import { localAdvice } from './inference.ts'
 import { visualRequest, visualJob, StudioError } from './studio.ts'
@@ -27,6 +27,18 @@ export function api() {
     'CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, owner TEXT REFERENCES users ON DELETE CASCADE, mime TEXT, bytes BLOB)',
   )
   const delivery = deliveryApi(db)
+  // Only accounts issued by demo-login have this marker. Their project history,
+  // releases and media follow the existing cascading foreign keys.
+  db.exec(`CREATE TABLE IF NOT EXISTS demo_accounts (
+    id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TRIGGER IF NOT EXISTS clear_demo_on_logout AFTER DELETE ON sessions
+  WHEN EXISTS (SELECT 1 FROM demo_accounts WHERE id=OLD.user)
+    AND NOT EXISTS (SELECT 1 FROM sessions WHERE user=OLD.user)
+  BEGIN
+    DELETE FROM projects WHERE owner=OLD.user;
+    DELETE FROM users WHERE id=OLD.user;
+  END;`)
   const limits = new Map<string, number[]>()
   return async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader('Content-Type', 'application/json')
@@ -54,16 +66,21 @@ export function api() {
         return fail('Invalid request origin', 403)
       const token = digest(req.headers.cookie?.match(/(?:^|; *)br_session=([a-f0-9]+)/)?.[1] || '')
       const now = Date.now()
-      const who = db
+      const account = db
         .prepare(
-          'SELECT id,email,name,role FROM users JOIN sessions ON users.id=sessions.user WHERE token=? AND expiry>?',
+          'SELECT id,email,name,role, EXISTS (SELECT 1 FROM demo_accounts WHERE id=users.id) AS demo FROM users JOIN sessions ON users.id=sessions.user WHERE token=? AND expiry>?',
         )
-        .get(token, now) as User | undefined
+        .get(token, now) as (Omit<User, 'demo'> & { demo: number }) | undefined
+      const who: User | undefined = account
+        ? account.demo
+          ? demoUser(account.id)
+          : { id: account.id, email: account.email, name: account.name, role: account.role }
+        : undefined
       if (url === '/me' && method === 'GET') return send(200, who || null)
       const key =
         (url === '/assist' || url === '/studio'
           ? 'ai:'
-          : url === '/login' || url === '/signup'
+          : url === '/login' || url === '/signup' || url === '/demo-login'
             ? 'auth:'
             : 'app:') + (who?.id || req.socket.remoteAddress)
       const recent = (limits.get(key) || []).filter((t) => now - t < 60000)
@@ -103,6 +120,32 @@ export function api() {
           return fail('Project exceeds the local size limit.')
       }
       const data = JSON.parse(body || '{}')
+      function openSession(user: User, seconds: number) {
+        const session = randomBytes(32).toString('hex')
+        db.prepare('DELETE FROM sessions WHERE token=? OR expiry<=?').run(token, now)
+        db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(
+          digest(session),
+          user.id,
+          now + seconds * 1000,
+        )
+        res.setHeader(
+          'Set-Cookie',
+          'br_session=' + session + '; HttpOnly; Path=/; Max-Age=' + seconds + '; SameSite=Strict',
+        )
+        return send(200, user)
+      }
+      if (method === 'POST' && url === '/demo-login') {
+        if (who?.demo) return send(200, who)
+        if (who) return fail('Log out of your current account before opening a demo workspace.', 409)
+        const guest = demoUser(crypto.randomUUID())
+        db.prepare('INSERT INTO users (id,name,role) VALUES(?,?,?)').run(
+          guest.id,
+          guest.name,
+          guest.role,
+        )
+        db.prepare('INSERT INTO demo_accounts (id) VALUES(?)').run(guest.id)
+        return openSession(guest, 86400)
+      }
       if (method === 'POST' && url === '/logout') {
         db.prepare('DELETE FROM sessions WHERE token=?').run(token)
         res.setHeader('Set-Cookie', 'br_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict')
@@ -131,22 +174,13 @@ export function api() {
             return fail('Check your email and password.', 401)
           user = { email, name: record.name, role: record.role, id: record.id }
         }
-        const session = randomBytes(32).toString('hex')
-        db.prepare('DELETE FROM sessions WHERE token=? OR expiry<=?').run(token, now)
-        db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session), user.id, now + 604800000)
-        res.setHeader(
-          'Set-Cookie',
-          'br_session=' + session + '; HttpOnly; Path=/; Max-Age=604800; SameSite=Strict',
-        )
-        return send(200, user)
+        return openSession(user, 604800)
       }
       if ((url === '/assist' || url === '/studio') && method === 'POST') {
         const input = url === '/studio' ? visualRequest.parse(data) : inferenceInput.parse(data)
         // Guest editing is limited to local, stateless demo requests with no database lookup.
         const demo =
-          'task' in input &&
-          input.demo &&
-          ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '')
+          input.demo && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '')
         if (!who && !demo) return fail('Please sign in again.', 401)
         const cancel = new AbortController()
         res.once('close', () => {

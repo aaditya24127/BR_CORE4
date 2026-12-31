@@ -14,6 +14,7 @@ test('MFN Night, answers, recover, edit, copy, log out, isolate accounts', async
   await page.route('**/api/assist', (route) => route.fulfill({ json: { invalid: true } }))
   await page.getByLabel('Project request').fill(req)
   await page.getByRole('button', { name: 'Analyse with BR' }).click()
+  await page.getByText('Full workspace').click()
   await expect(page.getByText(req)).toBeVisible()
   await expect(page.getByText('Model unavailable.', { exact: false })).toBeVisible()
   await page.locator('.question').first().click()
@@ -58,15 +59,20 @@ test('MFN Night, answers, recover, edit, copy, log out, isolate accounts', async
   const other = await page.request.get('/api/projects')
   expect(await other.json()).toEqual([])
   expect(
-    (await page.request.delete('/api/projects', { data: { id: url.split('/').pop() } })).status(),
+    (
+      await page.request.delete('/api/projects', {
+        data: { id: new URL(url).pathname.split('/').pop() },
+      })
+    ).status(),
   ).toBe(404)
   await page.locator('.user').click()
   await page.getByText('Log out').click()
   await expect(page.getByText('Welcome back')).toBeVisible()
   await page.getByLabel('Email').fill('one@example.test')
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Log In' }).click()
+  await page.getByRole('button', { name: 'Log In', exact: true }).click()
   await page.getByText('MFN Night', { exact: true }).click()
+  await page.getByText('Full workspace').click()
   await page.getByText('View Brief').click()
   await expect(modal.locator('pre').last()).toHaveText('Manual content')
 })
@@ -76,6 +82,7 @@ test('mobile keyboard flow and project management', async ({ page }) => {
   await page.getByText('Portfolio Website').click()
   await page.getByLabel('Assistance mode').selectOption('Manual')
   await page.getByLabel('Project request').press('Control+Enter')
+  await page.getByText('Full workspace').click()
   await expect(page.getByText('Requirement Discovery')).toBeVisible()
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375)
   await page.getByRole('link', { name: 'Portfolio Website' }).click()
@@ -96,15 +103,54 @@ test('mobile keyboard flow and project management', async ({ page }) => {
   await page.getByText('Delete permanently').click()
   await expect(page.getByText('No matching projects.')).toBeVisible()
 })
+test('new visitors get isolated demo workspaces from signup and login', async ({ page, browser }) => {
+  await page.goto('/')
+  await expect(page.getByText('Try Demo', { exact: true })).toHaveCount(0)
+  await expect(page.locator('a[href="/demo"]')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Start New Project' }).click()
+  const demo = page.getByRole('button', { name: 'Log in to demo account' })
+  await demo.click()
+  await expect(page).toHaveURL(/\/workspace$/)
+  await expect(page.locator('.user')).toContainText('Demo Account')
+  const first = await (await page.request.get('/api/me')).json()
+  expect(first.demo).toBe(true)
+  await page.getByLabel('Assistance mode').selectOption('Manual')
+  await page.getByLabel('Project request').fill('I need a website for my coffee shop.')
+  await page.getByText('Start Discovery').click()
+  await expect(page.getByRole('heading', { name: 'Your request', exact: true })).toBeVisible({
+    timeout: 10000,
+  })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Your request', exact: true })).toBeVisible()
+  expect((await (await page.request.get('/api/projects')).json()).length).toBe(1)
+  const other = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  try {
+    await other.goto('/login')
+    await other.getByRole('button', { name: 'Log in to demo account' }).click()
+    await expect(other).toHaveURL(/\/workspace$/)
+    expect((await (await other.request.get('/api/me')).json()).id).not.toBe(first.id)
+    expect(await (await other.request.get('/api/projects')).json()).toEqual([])
+  } finally {
+    await other.close()
+  }
+  await page.goto('/workspace')
+  await page.locator('.user').click()
+  await page.getByText('Log out').click()
+  await expect(demo).toBeVisible()
+  expect(await (await page.request.get('/api/me')).json()).toBeNull()
+  await demo.click()
+  await expect(page).toHaveURL(/\/workspace$/)
+  expect(await (await page.request.get('/api/projects')).json()).toEqual([])
+})
 test('demo, custom answer, BR selection and retry save after offline failure', async ({ page }) => {
   await page.route('**/api/assist', (route) =>
     route.fulfill({ json: { provider: 'Qwen · local', options: ['A'] } }),
   )
-  await page.goto('/')
-  await page.getByText('Try Demo').first().click()
+  await page.goto('/demo')
   await page.getByText('Paste New').click()
   await page.getByRole('dialog').locator('textarea').fill('Build a hospital website')
   await page.getByText('Analyse request').click()
+  await page.getByText('Full workspace').click()
   await page.locator('.question').first().click()
   await page.getByText('Let BR Select').click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
@@ -118,6 +164,7 @@ test('demo, custom answer, BR selection and retry save after offline failure', a
   await page.getByLabel('Assistance mode').selectOption('Manual')
   await page.getByLabel('Project request').fill('website')
   await page.getByText('Start Discovery').click()
+  await page.getByText('Full workspace').click()
   await page.getByLabel('Add deliverable').click()
   await page.getByLabel('Checklist item').fill('New deliverable')
   await page.route('**/api/projects', (r) => r.abort(), { times: 1 })

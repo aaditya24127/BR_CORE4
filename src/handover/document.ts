@@ -9,7 +9,8 @@ import {
   type Kind,
 } from '../scope.ts'
 import { decisionLog } from '../decision-log.ts'
-import { designAnswers } from '../design-intent.ts'
+import { conflicts, guidanceFor, stageItems } from '../planning.ts'
+import { designAnswers, uiNotes } from '../design-intent.ts'
 import { decisionStatus, designNotes, sectionNotes, type Design } from '../editor/schema.ts'
 import type { Project } from '../model.ts'
 import { fields, open, section, version, type Snapshot, type Heading } from './contract.ts'
@@ -46,6 +47,8 @@ export function compile(
   id = crypto.randomUUID() as string,
   date = Date.now(),
 ): Snapshot {
+  p = { ...p, items: stageItems(p) }
+  const advice = guidanceFor(p)
   const d = p.skipDesign ? undefined : deliveryDesign(p.design || p.approvedDesign),
     t = d?.theme
   const review = p.review || defaultReview
@@ -61,6 +64,10 @@ export function compile(
   const pending = p.items.filter((q) => q.status !== 'Confirmed' && q.approval !== 'Rejected')
   const value = (re: RegExp) =>
     unique(confirmed.filter((q) => re.test(q.title)).map((q) => q.answer || q.detail))
+  // Write a purpose sentence only in the brief. Saved evidence must stay verbatim.
+  const product =
+    confirmed.find((i) => i.id === 'sale-kind')?.answer ||
+    (!p.items.some((i) => i.id === 'sale-kind') && confirmed.find((i) => i.id === 'salePurpose')?.detail)
   const qa = (state: string) =>
     join(
       pending
@@ -98,6 +105,7 @@ export function compile(
   const notes = d ? designNotes(d) : []
   const main = review.overrides?.['Project overview'] || review.notes['Project overview'] || p.request
   const pendingText = join([
+    ...conflicts(p).map((c) => 'Review conflict — ' + c.message),
     p.design && !p.skipDesign && !p.designQA?.confirmed
       ? 'Design details still need client confirmation.'
       : '',
@@ -120,7 +128,9 @@ export function compile(
         ? 'Client text (review against current decisions)\n' + liveChecklist(p, p.manual)
         : '',
     ]),
-    'Project purpose': value(/goal|purpose/i),
+    'Project purpose': product
+      ? 'Sell ' + product + ' online'
+      : value(/goal|purpose/i) || value(/^Feature behaviour$/),
     'Target audience': value(/audience/i),
     'Confirmed requirements': join(scope),
     'Unclear requirements': qa('Unclear') || 'None recorded',
@@ -139,7 +149,7 @@ export function compile(
     ]),
     Features: category('Features'),
     'Design style': p.skipDesign
-      ? 'Skipped by client'
+      ? join(['Skipped by client', ...uiNotes(p)])
       : t &&
         join([
           notes[0]?.[1],
@@ -200,6 +210,8 @@ export function compile(
     ]),
     'BR suggestions':
       join([
+        p.mode !== 'Manual' && 'Suggested walkthrough for review — ' + advice.journey,
+        p.mode !== 'Manual' && 'Suggested exception to test — ' + advice.exception,
         ...pending
           .filter((q) => q.suggestion && p.mode !== 'Manual')
           .map((q) => q.title + ' — ' + q.suggestion),

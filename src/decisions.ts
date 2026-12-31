@@ -2,7 +2,18 @@ import { updateTasks } from './scope'
 import { item, type Item, type Project } from './model'
 import { storeQuestions } from './store-discovery'
 import { pageQuestion, missingContent } from './discovery'
+import { adapt } from './adaptive'
+import { unknownAnswer } from './language'
 export function decide(p: Project, q: Item, answer: string, brSuggested = false): Project {
+  if (!answer.trim() || unknownAnswer(answer)) return skip(p, q.id)
+  if (q.id.startsWith('idea-') && answer === 'No, leave this out')
+    return {
+      ...p,
+      items: p.items.map((i) =>
+        i.id === q.id ? { ...i, approval: 'Rejected' as const, answer: '', skipped: false } : i,
+      ),
+      tasks: p.tasks.filter((t) => t.link !== q.id),
+    }
   const countOnly =
     q.id === 'pages' &&
     /^(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|single|multi)(?:[- ]pages?)?$/i.test(
@@ -95,7 +106,18 @@ export function decide(p: Project, q: Item, answer: string, brSuggested = false)
     else drop('delivery')
   }
   if (p.category === 'E-Commerce') items = storeQuestions(items, p.request)
-  return { ...p, items, tasks: updateTasks(p, items, updated) }
+  const recentAnswers = [...(p.recentAnswers || []).filter((id) => id !== q.id), q.id].slice(-5)
+  const next = adapt({ ...p, items, recentAnswers, tasks: updateTasks(p, items, updated) })
+  // A previous staff notification rule may name a channel that has just changed.
+  const notify = next.technical?.rows.notify
+  if (notify?.status === 'Approved' && q.id === 'follow-reply' && answer !== q.answer) {
+    const technical = next.technical!
+    next.technical = {
+      ...technical,
+      rows: { ...technical.rows, notify: { ...notify, status: 'Revisit' } },
+    }
+  }
+  return next
 }
 export function skip(p: Project, id?: string): Project {
   return {

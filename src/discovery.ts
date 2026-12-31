@@ -3,6 +3,9 @@ import { item, uid, type Item, type Project, type Mode } from './model'
 import { extractRequest } from './extract'
 import { addAgreed, agreed, kindOf, isPage } from './scope'
 import { salesSubject, storeQuestions } from './store-discovery'
+import { bakery, classSite, serviceBooking, trialForm } from './intake'
+import { adapt } from './adaptive'
+import { interpret } from './language'
 const kinds: [RegExp, string][] = [
   [/wrestl|wwe|mfn night|concert|event\b|festival|ticketing|sell(?:ing)? tickets?/i, 'Events'],
   [
@@ -21,7 +24,9 @@ const kinds: [RegExp, string][] = [
   [/\b(?:web ?site|site)\b/i, 'Website'],
 ]
 export const detect = (s: string) =>
-  salesSubject(s) && !kinds[0][0].test(s) ? 'E-Commerce' : kinds.find(([r]) => r.test(s))?.[1] || 'Other'
+  salesSubject(s) && !kinds[0][0].test(s)
+    ? 'E-Commerce'
+    : kinds.find(([r]) => r.test(interpret(s)))?.[1] || 'Other'
 
 const counts = [
   'zero',
@@ -108,6 +113,37 @@ export function discover(
   if (category === 'Website' && detect(request) === 'E-Commerce') category = 'E-Commerce'
   const sales = category === 'E-Commerce' && salesSubject(request)
   const { items, negated } = extractRequest(request)
+  const meaning = interpret(request)
+  const typo = /\b(?:websit|webiste|webstie|websiet|websyt|websait|webste)\b/i.exec(request)
+  if (typo && !items.some((i) => i.title === 'Website'))
+    items.push(
+      item('Website', {
+        id: 'website-word',
+        kind: 'Deliverables',
+        status: 'Unclear',
+        detail: 'Check the intended project type.',
+        source: 'Request',
+        quote: typo[0],
+        priority: 'Critical',
+        question: 'Did you mean a website when you wrote “' + typo[0] + '”?',
+        options: ['Website', 'Web app', 'Mobile app', 'Landing page'],
+      }),
+    )
+  const excludedPayment = /\b(?:online )?payments? (?:nahi|nhi|nahin)\b/i.exec(request)
+  if (excludedPayment) {
+    negated.add('Online payments')
+    if (!items.some((i) => i.title === 'Online payments' && i.kind === 'Constraints'))
+      items.push(
+        item('Online payments', {
+          kind: 'Constraints',
+          source: 'Request',
+          status: 'Confirmed',
+          approval: 'Evidence',
+          quote: excludedPayment[0],
+          detail: excludedPayment[0],
+        }),
+      )
+  }
   function ask(
     id: string,
     title: string,
@@ -220,7 +256,160 @@ export function discover(
         detail: sales,
       }),
     )
-  if (!sales) ask('goal', 'Goal', goal, opts, opts[0], true, 'Critical')
+  const chat =
+    !store &&
+    !negated.has('Integrations') &&
+    !/\bno WhatsApp/i.test(meaning) &&
+    (items.some((i) => agreed(i) && i.kind === 'Features' && /\bWhatsApp\b/i.test(i.detail)) ||
+      (/\bWhatsApp\b/i.test(meaning) && !/WhatsApp/i.test(request)))
+  if (chat) {
+    if (!/WhatsApp only/i.test(request))
+      ask(
+        'chat-path',
+        'Enquiry method',
+        'Should customers go straight to WhatsApp or do something on the website first?',
+        [
+          'WhatsApp only',
+          'Fill in an enquiry form first',
+          'Choose items before opening WhatsApp',
+          'Offer WhatsApp and email',
+        ],
+        '',
+        false,
+        'Critical',
+      )
+    ask(
+      'chat-details',
+      'Enquiry details',
+      'What should customers include in their WhatsApp message?',
+      ['What they want', 'Quantity', 'Preferred date', 'A photo or reference'],
+      '',
+      true,
+      'Critical',
+    )
+  }
+  const classes = classSite(meaning)
+  const checkoutPhrase = /\b(?:smooth|easy|fast|simple|seamless|quick|frictionless) checkout\b/i.exec(
+    request,
+  )?.[0]
+  if (store && checkoutPhrase && !negated.has('Checkout')) {
+    ask(
+      'checkout-experience',
+      'Checkout experience',
+      'What would make a “' + checkoutPhrase + '” for your customers?',
+      [
+        'One short page',
+        'Show the full cost before payment',
+        'Autofill delivery details',
+        'Keep the basket if payment fails',
+      ],
+      '',
+      true,
+      'Critical',
+      checkoutPhrase,
+      'The checkout is requested, but the expected experience is unclear.',
+    )
+  }
+  const trial = classes && trialForm(items)
+  if (classes) {
+    const timing = /\b(?:something for )?class (?:timings|times|schedule|timetable)\b/i.exec(
+      request,
+    )?.[0]
+    if (!/\b(?:no|without) (?:a )?(?:class )?(?:times|timings|schedule|timetable)\b/i.test(request))
+      ask(
+        'class-times',
+        'Class timetable',
+        'How should visitors find a suitable class?',
+        ['Weekly timetable', 'Filter by age group', 'Filter by level', 'Show available trial places'],
+        '',
+        true,
+        'Critical',
+        timing || '',
+        'The timetable format is undecided.',
+      )
+    if (trial)
+      ask(
+        'trial-fields',
+        'Trial request details',
+        'What information should the trial request form collect?',
+        ['Contact name', 'Email address', 'Age group', 'Preferred class'],
+        '',
+        true,
+        'Critical',
+      )
+  }
+  const booking = serviceBooking(meaning) && !store && !negated.has('Bookings')
+  if (booking) {
+    const methods = [
+      [/\b(?:call to book|phone bookings? only|book(?:ing)? by phone only)\b/i, 'Call to book'],
+      [
+        /\b(?:staff approval (?:required|only)|(?:staff|we) must (?:approve|confirm) (?:each |all )?(?:appointment|request|booking)s?)\b/i,
+        'Request a time for staff approval',
+      ],
+      [
+        /\b(?:book (?:a time )?instantly|instant booking|automatically confirm (?:all )?(?:appointments|bookings))\b/i,
+        'Book an available time instantly',
+      ],
+    ] as const
+    const matches = methods.flatMap(([r, choice]) => {
+      const match = r.exec(request)
+      if (
+        !match ||
+        /\b(?:not|without|no|maybe|might|or|avoid|don't|don’t)\b/i.test(
+          request
+            .slice(0, match.index)
+            .split(/[.!?\n]/)
+            .pop() || '',
+        ) ||
+        /^\s+(?:or|if|maybe)\b|^\?/i.test(request.slice(match.index + match[0].length))
+      )
+        return []
+      return [{ choice, quote: match[0] }]
+    })
+    if (matches.length === 1) {
+      const { choice, quote } = matches[0]
+      items.push(
+        item('Appointment confirmation', {
+          id: 'booking-path',
+          source: 'Request',
+          status: 'Confirmed',
+          kind: 'Features',
+          approval: 'Evidence',
+          priority: 'Critical',
+          detail: choice,
+          quote,
+        }),
+      )
+    } else
+      ask(
+        'booking-path',
+        'Appointment confirmation',
+        'How should a customer book a time?',
+        [
+          'Request a time for staff approval',
+          'Book an available time instantly',
+          'Call to book',
+          'Use another booking service',
+        ],
+        '',
+        false,
+        'Critical',
+      )
+    if (
+      !negated.has('Online payments') &&
+      !items.some((i) => i.title === 'Online payments' && agreed(i))
+    )
+      ask(
+        'booking-fee',
+        'Booking payment',
+        'When should customers pay for their visit?',
+        ['Pay at the visit', 'Deposit online', 'Pay in full online', 'No charge'],
+        '',
+        false,
+        'Critical',
+      )
+  }
+  if (!sales && !chat && !trial && !booking) ask('goal', 'Goal', goal, opts, opts[0], true, 'Critical')
   if (event && !negated.has('Ticketing'))
     ask(
       'tickets',
@@ -281,34 +470,52 @@ export function discover(
   ask(
     'audience',
     'Target audience',
-    'Who will use the ' +
-      (category === 'Other'
-        ? 'project'
-        : /^(Website|Web App|Mobile App|Dashboard|Booking System)$/.test(category)
-          ? category.toLowerCase()
-          : category.toLowerCase() + ' site') +
-      '?',
+    classes
+      ? 'Who needs to find a class on this site?'
+      : 'Who will use the ' +
+          (category === 'Other'
+            ? 'project'
+            : /^(Website|Web App|Mobile App|Dashboard|Booking System)$/.test(category)
+              ? category.toLowerCase()
+              : category.toLowerCase() + ' site') +
+          '?',
     [
-      wrestling
-        ? 'Wrestling fans'
-        : event
-          ? 'Attendees'
-          : health
-            ? 'Patients'
-            : portfolio
-              ? 'Potential clients'
-              : 'Individual customers',
+      classes
+        ? 'Parents and carers'
+        : wrestling
+          ? 'Wrestling fans'
+          : event
+            ? 'Attendees'
+            : health
+              ? 'Patients'
+              : portfolio
+                ? 'Potential clients'
+                : 'Individual customers',
       'Businesses',
       'Members',
       'General public',
     ],
     '',
     false,
-    category === 'Website' ? 'Important' : 'Critical',
+    category === 'Website' && !classes ? 'Important' : 'Critical',
   )
   const pagePrompt = pageQuestion(items)
-  if (pagePrompt && !['Mobile App', 'Dashboard', 'Web App'].includes(category))
-    ask('pages', 'Required pages', pagePrompt, [], '', false, 'Critical')
+  if (pagePrompt && !['Mobile App', 'Dashboard', 'Web App'].includes(category)) {
+    const vaguePages = /\b(?:a few|some|several|a handful of|a couple of) pages\b/i.exec(request)?.[0]
+    ask(
+      'pages',
+      'Required pages',
+      vaguePages
+        ? 'You mentioned “' + vaguePages + '”. How many pages should there be and what are their names?'
+        : pagePrompt,
+      [],
+      '',
+      false,
+      'Critical',
+      vaguePages || '',
+      'The number and names of pages are undecided.',
+    )
+  }
 
   const outcomes = items
     .filter((i) => agreed(i) && ['Feature behaviour', 'Definition of completion'].includes(i.title))
@@ -330,7 +537,14 @@ export function discover(
       true,
       'Critical',
     )
-  else if (!items.some((i) => i.kind === 'Features' && agreed(i)) && !preset[category] && !sales)
+  else if (
+    !items.some((i) => i.kind === 'Features' && agreed(i)) &&
+    !preset[category] &&
+    !sales &&
+    !classes &&
+    !booking &&
+    !chat
+  )
     ask(
       'features',
       'Required features',
@@ -361,37 +575,73 @@ export function discover(
   ask(
     'complete',
     'Definition of completion',
-    'What must work or be delivered before you accept the project as complete?',
+    booking
+      ? 'How will you check that a customer and your staff both know when a visit is confirmed?'
+      : trial
+        ? 'What must work from choosing a class to sending the trial request?'
+        : chat
+          ? 'What should you be able to do on your phone to check the WhatsApp enquiry works?'
+          : 'What must work or be delivered before you accept the project as complete?',
     [],
     '',
     false,
     'Critical',
   )
   let styleSpecified = false
+  const milestone =
+    /\b(?:before|by|for) (?:the )?(?:(?:next|new|upcoming|start of the|end of the) )?(?:term|semester|school year|holiday season|grand opening)\b/i.exec(
+      request,
+    )?.[0]
+  if (milestone)
+    ask(
+      'date',
+      'Timeline',
+      'What launch date would meet “' + milestone + '”?',
+      [],
+      '',
+      false,
+      'Critical',
+      milestone,
+      'The milestone has no calendar date.',
+    )
+  const dateOpen =
+    /\b(?:no (?:fixed |set )?(?:date|deadline)|(?:haven['’]t|have not|not yet) (?:picked|set|decided|chosen) (?:a |the )?(?:date|deadline))\b/i.test(
+      request,
+    )
   for (const m of request.matchAll(
-    /\b(modern|simple|clean|professional|user[- ]friendly|fast|quickly|asap|soon|premium|easy|quick|beautiful|reasonable|cheap|affordable)\b/gi,
+    /\b(modern|fresh(?= (?:responsive |new )?(?:website|site|look|design))|simple|clean|professional|user[- ]friendly|fast|quickly|asap|soon|jaldi|jldi|premium|easy|quick|beautiful|reasonable|cheap|affordable)\b/gi,
   )) {
     const word = m[0]
-    const timing = /^(?:asap|soon|quickly)$/i.test(word)
+    if (checkoutPhrase && store && /^ checkout\b/i.test(request.slice(m.index + word.length))) continue
+    const timing = /^(?:asap|soon|quickly|jaldi|jldi)$/i.test(word)
     const speed = /^fast$/i.test(word)
-    const style = /^(?:modern|clean|professional|beautiful|premium)$/i.test(word)
+    const style = /^(?:modern|fresh|clean|professional|beautiful|premium)$/i.test(word)
     const topic = timing ? 'Timeline' : style && !styleSpecified ? 'Design style' : '“' + word + '”'
     styleSpecified ||= style
     const key = 'vague-' + word.toLowerCase()
+    const simpleBooking = booking && /^simple$/i.test(word)
     ask(
       key,
       topic,
       timing
-        ? 'What exact launch date does “' + word + '” mean?'
+        ? dateOpen
+          ? 'You mentioned “' +
+            word +
+            '” without a date. Is there a week to aim for, or should we leave it open?'
+          : 'What exact launch date does “' + word + '” mean?'
         : speed
           ? 'What measurable speed would count as fast?'
           : style
             ? 'What does “' + word + '” look like to you? Can you share a reference website?'
             : 'What does “' + word + '” mean for this project?',
-      style ? designs : [],
+      simpleBooking
+        ? ['No sign-up', 'One short form', 'One page', 'Only essential services']
+        : style
+          ? designs
+          : [],
       '',
-      false,
-      timing ? 'Critical' : 'Important',
+      simpleBooking,
+      (timing && !dateOpen) || simpleBooking ? 'Critical' : 'Important',
       word,
       timing
         ? 'The request does not specify a launch date.'
@@ -420,7 +670,17 @@ export function discover(
       ? ['Hero banner', 'Event countdown', 'Event schedule', 'Venue', 'Lineup', 'FAQs']
       : [
           'Hero banner',
-          store ? 'Product grid' : health ? 'Doctor profiles' : 'Featured work',
+          store
+            ? 'Product grid'
+            : health
+              ? 'Doctor profiles'
+              : booking
+                ? 'Appointments'
+                : classes
+                  ? 'Class timetable'
+                  : bakery(request)
+                    ? 'Gallery'
+                    : 'Featured work',
           'About',
           'Services',
           'Testimonials',
@@ -450,16 +710,28 @@ export function discover(
     )
   ask('budget', 'Budget', 'What budget and currency should we plan for?')
   const name = sales
-    ? sales[0].toUpperCase() + sales.slice(1) + ' store'
-    : /mfn night/i.test(request)
-      ? 'MFN Night'
-      : category === 'Other'
-        ? request.trim().slice(0, 48)
-        : category +
-          (['Portfolio', 'Events', 'Healthcare', 'E-Commerce', 'Travel', 'Restaurant'].includes(category)
-            ? ' Website'
-            : ' Project')
-  return {
+    ? (sales[0].toUpperCase() + sales.slice(1)).replace(/(shirts)$/i, (s) => s.slice(0, -1)) + ' store'
+    : booking
+      ? /\bsalon\b/i.test(meaning)
+        ? 'Salon Website'
+        : 'Appointments Website'
+      : classes
+        ? /\bdance\b/i.test(request)
+          ? 'Dance Studio Website'
+          : 'Classes Website'
+        : bakery(request) && category === 'Website'
+          ? 'Bakery Website'
+          : /mfn night/i.test(request)
+            ? 'MFN Night'
+            : category === 'Other'
+              ? request.trim().slice(0, 48)
+              : category +
+                (['Portfolio', 'Events', 'Healthcare', 'E-Commerce', 'Travel', 'Restaurant'].includes(
+                  category,
+                )
+                  ? ' Website'
+                  : ' Project')
+  return adapt({
     id: uid(),
     request,
     name,
@@ -482,5 +754,5 @@ export function discover(
     decisions: [],
     snapshots: [],
     shares: [],
-  }
+  })
 }

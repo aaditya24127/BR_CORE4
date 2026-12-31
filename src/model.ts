@@ -4,6 +4,7 @@ import { layout, tech, studioBrief } from './editor/schema.ts'
 import { kinds, kindOf, scopeKinds, checklist, agreed, liveChecklist } from './scope.ts'
 export { checklist } from './scope.ts'
 import { z } from 'zod'
+import { stageItems, conflicts, guidanceFor } from './planning.ts'
 export const modes = ['Manual', 'BR Assisted', 'Let BR Decide'] as const
 export const exampleRequest =
   'Hi team,\n\nWe want to build a modern online store with online payments ASAP. We need a homepage, product listings, a shopping cart and a contact form. It should be mobile-friendly and fast.\n\nWe will provide product images. Our budget is $10,000.'
@@ -38,6 +39,8 @@ export const projectSchema = z
     request: z.string().min(1).max(8000),
     category: label,
     mode: z.enum(modes),
+    guidance: z.enum(['Simple', 'Detailed']).optional(),
+    recentAnswers: z.array(label).max(5).optional(),
     archived: z.boolean(),
     updated: z.number(),
     revision: z.int().nonnegative(),
@@ -63,6 +66,9 @@ export const projectSchema = z
       .optional(),
     skipDesign: z.boolean().optional(),
     skipTechnical: z.boolean().optional(),
+    uiPreferences: z
+      .object({ visuals: label.optional(), motion: label.optional(), priority: label.optional() })
+      .optional(),
     designQA: z
       .object({ answers: z.record(z.string().max(40), z.string().max(500)), confirmed: z.boolean() })
       .optional(),
@@ -94,7 +100,20 @@ export const projectSchema = z
     }
   })
 export type Project = z.infer<typeof projectSchema>
-export type User = { id: string; name: string; email: string; role: 'Client' | 'Developer' }
+export type User = {
+  id: string
+  name: string
+  email: string
+  role: 'Client' | 'Developer'
+  demo?: boolean
+}
+export const demoUser = (id: string): User => ({
+  id,
+  name: 'Demo Account',
+  email: '',
+  role: 'Client',
+  demo: true,
+})
 export const uid = () => crypto.randomUUID()
 export function item(title: string, partial: Partial<Item> = {}): Item {
   return {
@@ -115,7 +134,7 @@ export function item(title: string, partial: Partial<Item> = {}): Item {
     ...partial,
   }
 }
-export const unresolved = (p: Project) => p.items.filter((i) => i.status !== 'Confirmed')
+export const unresolved = (p: Project) => stageItems(p).filter((i) => i.status !== 'Confirmed')
 export const questions = (p: Project) =>
   unresolved(p)
     .filter((i) => i.question && i.approval !== 'Rejected')
@@ -156,6 +175,7 @@ function scopeLines(p: Project) {
 }
 
 export function confirmedBrief(p: Project) {
+  p = { ...p, items: stageItems(p) }
   const gaps = unresolved(p).filter((i) => i.approval !== 'Rejected')
   return [
     p.category === 'Other' && p.name === p.request.trim().slice(0, 48)
@@ -170,6 +190,7 @@ export function confirmedBrief(p: Project) {
 }
 
 export function brief(p: Project) {
+  p = { ...p, items: stageItems(p) }
   const lines = [
     p.name.toUpperCase(),
     'Original request',
@@ -237,6 +258,12 @@ export function brief(p: Project) {
     ),
   )
   if (!p.skipDesign && p.design) lines.push('', 'Design confirmation', ...designAnswers(p).slice(1))
+  const risks = conflicts(p)
+  if (risks.length) lines.push('', 'Decisions to reconcile', ...risks.map((r) => '• ' + r.message))
+  if (p.mode !== 'Manual' && p.items.some((i) => i.approval === 'Approved')) {
+    const tips = guidanceFor(p)
+    lines.push('', 'BR suggested walkthrough · for review', tips.journey, tips.exception)
+  }
   return lines.join('\n')
 }
 export function draftText(p: Project) {

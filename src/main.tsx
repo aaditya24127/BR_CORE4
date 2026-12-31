@@ -17,7 +17,7 @@ import {
   useLocation,
 } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ArrowRight, CloudOff } from 'lucide-react'
+import { ArrowRight, CloudOff, UserRound } from 'lucide-react'
 import { Brand, Button } from './ui'
 import { Landing } from './landing'
 const Handover = lazy(() => import('./handover'))
@@ -27,6 +27,7 @@ import {
   keepBoth,
   me,
   sign,
+  signInDemo,
   logout,
   flush,
   cloud,
@@ -37,9 +38,24 @@ import {
 import type { User } from './model'
 function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<void> }) {
   const [err, setErr] = useState(''),
-    [busy, wait] = useState(false)
+    [busy, wait] = useState<'demo' | 'email' | ''>('')
   const nav = useNavigate()
   const state = useLocation().state
+  async function authenticate(method: 'demo' | 'email', login: () => Promise<User>) {
+    if (busy) return
+    wait(method)
+    setErr('')
+    try {
+      await enter(await login())
+      nav(
+        method === 'email' && /^\/shared\/[\da-f-]{36}$/i.test(state?.from) ? state.from : '/workspace',
+      )
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      wait('')
+    }
+  }
   return (
     <main className="auth">
       <div>
@@ -50,28 +66,41 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
             ? 'Start with a rough idea. Leave with a clear plan.'
             : 'Log in to continue planning your projects.'}
         </p>
+        <div className="demo-login">
+          <Button
+            type="button"
+            variant="soft"
+            disabled={!!busy}
+            onClick={() => authenticate('demo', signInDemo)}
+          >
+            <UserRound aria-hidden="true" />
+            {busy === 'demo' ? 'Opening workspace…' : 'Log in to demo account'}
+          </Button>
+          <small>
+            {cloud
+              ? 'Temporary workspace. Export your drafts before logging out.'
+              : 'No signup needed. Demo access ends at logout or after 24 hours.'}
+          </small>
+        </div>
+        {err && (
+          <p className="error" role="alert">
+            {err}
+          </p>
+        )}
+        <div className="auth-divider">or use email</div>
         <form
-          onSubmit={async (e) => {
+          onSubmit={(e) => {
             e.preventDefault()
             const data = new FormData(e.currentTarget)
-            wait(true)
-            setErr('')
-            try {
-              await enter(
-                await sign(
-                  signup,
-                  String(data.get('email')).trim(),
-                  String(data.get('password')),
-                  String(data.get('name') || '').trim(),
-                  String(data.get('role') || 'Client'),
-                ),
-              )
-              nav(/^\/shared\/[\da-f-]{36}$/i.test(state?.from) ? state.from : '/workspace')
-            } catch (e) {
-              setErr((e as Error).message)
-            } finally {
-              wait(false)
-            }
+            void authenticate('email', () =>
+              sign(
+                signup,
+                String(data.get('email')).trim(),
+                String(data.get('password')),
+                String(data.get('name') || '').trim(),
+                String(data.get('role') || 'Client'),
+              ),
+            )
           }}
         >
           {signup && (
@@ -105,13 +134,8 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
               minLength={8}
             />
           </label>
-          {err && (
-            <p className="error" role="alert">
-              {err}
-            </p>
-          )}
-          <Button disabled={busy}>
-            {busy ? 'Please wait…' : signup ? 'Create Account' : 'Log In'} <ArrowRight />
+          <Button disabled={!!busy}>
+            {busy === 'email' ? 'Please wait…' : signup ? 'Create Account' : 'Log In'} <ArrowRight />
           </Button>
         </form>
         {!cloud && (

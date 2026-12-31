@@ -23,6 +23,7 @@ test('from MFN discovery to an approved poster, private media and deferred votin
     if (r.url().includes('/api/assist')) calls++
   })
   await page.getByText('Start Discovery').click()
+  await page.getByText('Full workspace').click()
   await page.locator('.question').first().click()
   const modal = page.getByRole('dialog')
   await modal.getByText('Skip', { exact: true }).click()
@@ -69,6 +70,7 @@ test('from MFN discovery to an approved poster, private media and deferred votin
   await expect(modal.getByText('Confirm your design')).toBeVisible()
   await page.getByRole('button', { name: 'Review later' }).click()
   await expect(page).toHaveURL(/#technical$/)
+  await page.getByText('All technical topics').click()
   await page
     .locator('.tech-layout>aside:first-child button')
     .filter({ hasText: 'Voting limits' })
@@ -81,7 +83,8 @@ test('from MFN discovery to an approved poster, private media and deferred votin
   await page.getByRole('link', { name: 'Visual Requirement Studio' }).click()
   await expect(page.locator('.site-Hero img')).toHaveAttribute('src', /api\/media/)
   await expect(sections.nth(3)).toHaveAttribute('data-kind', 'Roster')
-  await page.getByText('Generate Brief').click()
+  await page.getByText('Get brief', { exact: true }).click()
+  await page.getByText('Get brief now').click()
   const text = modal.locator('pre').last()
   for (const phrase of [
     'Client approved',

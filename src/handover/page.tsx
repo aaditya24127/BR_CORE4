@@ -1204,7 +1204,7 @@ export function Delivery({ r, user, demo, all, list, route, reload, changed }: A
           {dialog === 'Account' && (
             <>
               <b>{user.name}</b>
-              <p>{user.email}</p>
+              <p>{user.demo ? 'Temporary demo workspace' : user.email}</p>
               <Link className="link" to={home}>
                 Return to dashboard
               </Link>
