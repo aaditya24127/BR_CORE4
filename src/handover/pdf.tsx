@@ -195,9 +195,11 @@ function Detail({ line }: { line: string }) {
 }
 export async function draftPDF(name: string, text: string, latest: string, guide?: Guide) {
   const heading =
-    /^(?:Original request|Planning progress|Confirmed|Unclear|Missing|Open questions|Decisions|Deliverables|BR suggestions · pending approval|Design — (?:Client approved|Draft · pending approval)|Design confirmation|Technical decisions)$/
+    /^(?:Original request|Confirmed scope|Still to confirm|Features|Constraints|Dates|Responsibilities|Context|Checklist|Planning progress|Confirmed|Unclear|Missing|Open questions|Decisions|Deliverables|BR suggestions · pending approval|Design — (?:Client approved|Draft · pending approval)|Design confirmation|Technical decisions)$/
   const titleOf = (body: string) =>
-    body.split(/\r?\n/)[1] === 'Original request' ? body.split(/\r?\n/)[0] : ''
+    ['Original request', 'Confirmed scope'].includes(body.split(/\r?\n/)[1])
+      ? body.split(/\r?\n/)[0]
+      : ''
   return pdf(
     <Document title={name + ' · BriefReady draft'}>
       {[text, latest].filter(Boolean).map((body, i) => (

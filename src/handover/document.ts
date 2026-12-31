@@ -1,3 +1,12 @@
+import {
+  agreedTasks,
+  agreed,
+  kindOf,
+  responsibilityOf,
+  checklist,
+  liveChecklist,
+  type Kind,
+} from '../scope.ts'
 import { decisionLog } from '../decision-log.ts'
 import { designAnswers } from '../design-intent.ts'
 import { decisionStatus, designNotes, sectionNotes, type Design } from '../editor/schema.ts'
@@ -39,7 +48,15 @@ export function compile(
   const d = p.skipDesign ? undefined : deliveryDesign(p.design || p.approvedDesign),
     t = d?.theme
   const review = p.review || defaultReview
-  const confirmed = p.items.filter((q) => q.status === 'Confirmed' && q.approval !== 'Rejected')
+  const confirmed = p.items.filter(agreed)
+  const category = (kind: Kind) =>
+    unique(confirmed.filter((i) => kindOf(i) === kind).map((i) => i.answer || i.detail))
+  const ownership = (side: string) =>
+    unique(
+      confirmed
+        .filter((i) => kindOf(i) === 'Responsibilities' && responsibilityOf(i) === side)
+        .map((i) => i.answer || i.detail),
+    )
   const pending = p.items.filter((q) => q.status !== 'Confirmed' && q.approval !== 'Rejected')
   const value = (re: RegExp) =>
     unique(confirmed.filter((q) => re.test(q.title)).map((q) => q.answer || q.detail))
@@ -75,7 +92,7 @@ export function compile(
         ),
     )
   const blocks = d?.pages.flatMap((a) => a.content.map((b) => ({ ...b, page: a.name }))) || []
-  const tasks = p.tasks.map(({ id, title }) => ({ id, title }))
+  const tasks = agreedTasks(p).map(({ id, title }) => ({ id, title }))
   const notes = d ? designNotes(d) : []
   const main = review.overrides?.['Project overview'] || review.notes['Project overview'] || p.request
   const pendingText = join([
@@ -98,7 +115,7 @@ export function compile(
       main,
       ...p.notes.map((n) => 'Follow-up — ' + n),
       review.includeManual && p.manual
-        ? 'Client text (review against current decisions)\n' + p.manual
+        ? 'Client text (review against current decisions)\n' + liveChecklist(p, p.manual)
         : '',
     ]),
     'Project purpose': value(/goal|purpose/i),
@@ -113,12 +130,15 @@ export function compile(
         .filter((q) => q.question && q.approval !== 'Rejected')
         .map((q) => q.question + ' — ' + (q.status === 'Confirmed' ? q.answer || q.detail : open)),
     ]),
-    'Project scope': join([value(/scope|section|goal|ticket|page/i), no]),
-    'Required pages': join(d?.pages.map((a) => a.name) || p.pages),
-    Features: join([
-      value(/feature|section|login|payment|cart|ticket|booking|predict|product/i),
-      ...tasks.map((a) => a.title),
-    ]),
+    'Project scope': join([value(/^goal$/i), category('Deliverables'), category('Constraints'), no]),
+    'Required pages':
+      join(d?.pages.map((a) => a.name) || p.pages) ||
+      unique(
+        confirmed
+          .filter((i) => kindOf(i) === 'Deliverables' && /page|sections/i.test(i.title + ' ' + i.detail))
+          .map((i) => i.detail),
+      ),
+    Features: category('Features'),
     'Design style': p.skipDesign
       ? 'Skipped by client'
       : t &&
@@ -193,12 +213,20 @@ export function compile(
     'Roles and permissions': descriptions(['roles', 'auth', 'privacy']),
     'Edge cases': descriptions(['retry', 'recovery', 'charged', 'stock', 'refund', 'fan', 'slots']),
     'Expected behaviour': join(yes.map(([, r]) => r.criteria && r.title + ' — ' + r.criteria)),
-    'Deliverables checklist': join(tasks.map((a, i) => i + 1 + '. ' + a.title)),
+    'Deliverables checklist': checklist(p),
     'Acceptance criteria': join(yes.map(([, r]) => r.criteria && r.title + ' — ' + r.criteria)),
-    Budget: value(/budget/i),
-    'Target launch': value(/timeline|launch|deadline/i),
-    'Client responsibilities': value(/content responsibility|client respons/i),
-    'Developer responsibilities': value(/developer respons/i),
+    Budget: value(/^budget$/i),
+    'Target launch': unique(
+      confirmed
+        .filter(
+          (i) =>
+            kindOf(i) === 'Dates' &&
+            /^(?:timeline|launch date|target launch|launch deadline)$/i.test(i.title),
+        )
+        .map((i) => i.detail),
+    ),
+    'Client responsibilities': ownership('Client'),
+    'Developer responsibilities': ownership('Developer'),
     Dependencies: descriptions(['integrate', 'deploy', 'data']),
     'Risks and unresolved decisions': pendingText || 'None recorded',
     'Visual references':

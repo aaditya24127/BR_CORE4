@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FileDown } from 'lucide-react'
-import { brief, type Project } from './model'
+import { liveChecklist, scopeKinds } from './scope'
+import { brief, draftText, draftOutdated, type Project } from './model'
 import { defaultReview } from './handover/document'
 import { Button } from './ui'
 
@@ -9,7 +10,8 @@ export function editedProject(p: Project, text: string): Project {
   return {
     ...p,
     manual: text,
-    base: p.manual !== null ? p.base : current.length <= 60000 ? current : null,
+    base:
+      p.manual !== null && p.base ? liveChecklist(p, p.base) : current.length <= 60000 ? current : null,
     review: { ...(p.review || defaultReview), includeManual: true },
   }
 }
@@ -18,10 +20,12 @@ export function DraftPDF({
   p,
   text,
   structured = false,
+  confirmedOnly = false,
 }: {
   p: Project
   text: string
   structured?: boolean
+  confirmedOnly?: boolean
 }) {
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
@@ -32,8 +36,8 @@ export function DraftPDF({
       const { draftPDF } = await import('./handover/pdf')
       const generated = brief(p)
       const includeLatest =
-        !structured && text !== generated && p.manual !== null && p.base !== generated
-      const design = p.skipDesign ? undefined : p.design || p.approvedDesign
+        !structured && !confirmedOnly && text !== generated && draftOutdated(p, generated)
+      const design = confirmedOnly || p.skipDesign ? undefined : p.design || p.approvedDesign
       const guide = design
         ? await import('./handover/bundle')
             .then(({ draftVisuals }) => draftVisuals(p))
@@ -64,7 +68,7 @@ export function DraftPDF({
 
 export function StudioDraft({ p, save }: { p: Project; save: (p: Project) => void }) {
   const [value, edit] = useState<string | null>(null)
-  const text = value ?? p.manual ?? brief(p)
+  const text = value ?? draftText(p)
   return (
     <>
       <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -90,14 +94,14 @@ export function StudioDraft({ p, save }: { p: Project; save: (p: Project) => voi
         )}
         <DraftPDF p={p} text={text} />
       </div>
-      {p.manual !== null && p.base !== brief(p) && (
+      {draftOutdated(p) && (
         <details>
           <summary>New decisions will follow your edited text in the PDF</summary>
           <pre>{brief(p)}</pre>
         </details>
       )}
       {value === null ? (
-        <pre>{text}</pre>
+        <BriefPreview text={text} />
       ) : (
         <textarea
           rows={16}
@@ -108,5 +112,45 @@ export function StudioDraft({ p, save }: { p: Project; save: (p: Project) => voi
         />
       )}
     </>
+  )
+}
+
+const headings = new Set<string>([
+  ...scopeKinds,
+  'Confirmed scope',
+  'Checklist',
+  'Still to confirm',
+  'Original request',
+  'Planning progress',
+  'Context',
+  'Unclear',
+  'Missing',
+  'Open questions',
+  'Decisions',
+  'BR suggestions · pending approval',
+  'Design confirmation',
+  'Technical decisions',
+])
+export function BriefPreview({ text }: { text: string }) {
+  return (
+    <pre className="brief-body">
+      {text.split('\n').map((line, index) => (
+        <span
+          key={index}
+          className={
+            index === 0
+              ? 'document-name'
+              : headings.has(line)
+                ? 'document-heading'
+                : line.startsWith('[x] ')
+                  ? 'completed-line'
+                  : ''
+          }
+        >
+          {index > 0 ? '\n' : ''}
+          {line}
+        </span>
+      ))}
+    </pre>
   )
 }

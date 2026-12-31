@@ -1,4 +1,5 @@
 import { useState, useMemo, lazy, Suspense } from 'react'
+import { decide } from '../decisions'
 import { stages } from '../decision-log'
 import { DraftPDF } from '../draft'
 import { DesignCheck } from '../design-check'
@@ -261,9 +262,26 @@ export function Review({
               <CopyAction label="Copy draft prompt" value={section(record, 'Development prompt')} />
             </section>
             <section className="panel stack">
-              <h3>Deliverables</h3>
+              <h3>Project checklist</h3>
+              <small>
+                {p.tasks.filter((t) => t.done).length} of {p.tasks.length} complete
+              </small>
+              {review.overrides?.['Deliverables checklist'] && (
+                <p>
+                  This brief has a custom checklist. Restore the generated section to show task changes
+                  in the export.
+                </p>
+              )}
               {p.tasks.map((t, i) => (
                 <div className="row" key={t.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={'Complete task ' + (i + 1)}
+                    checked={t.done}
+                    onChange={() =>
+                      tasks(p.tasks.map((a) => (a.id === t.id ? { ...a, done: !a.done } : a)))
+                    }
+                  />
                   <input
                     aria-label={'Deliverable ' + (i + 1)}
                     defaultValue={t.title}
@@ -289,7 +307,7 @@ export function Review({
                 className="row"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (task.trim()) {
+                  if (task.trim() && p.tasks.length < 200) {
                     tasks([...p.tasks, { id: uid(), title: task.trim(), done: false, link: '' }])
                     write('')
                   }
@@ -301,7 +319,7 @@ export function Review({
                   value={task}
                   onChange={(e) => write(e.target.value)}
                 />
-                <button aria-label="Add deliverable">
+                <button aria-label="Add deliverable" disabled={p.tasks.length >= 200 || !task.trim()}>
                   <Plus />
                 </button>
               </form>
@@ -319,9 +337,7 @@ export function Review({
                   <button
                     key={q.id}
                     className="link"
-                    onClick={() =>
-                      tasks([...p.tasks, { id: uid(), title: q.suggestion, done: false, link: q.id }])
-                    }
+                    onClick={() => save(decide(p, q, q.suggestion, true))}
                   >
                     <Plus />
                     Approve suggestion · {q.suggestion}

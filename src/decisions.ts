@@ -1,8 +1,10 @@
-import { item, uid, type Item, type Project } from './model'
+import { updateTasks } from './scope'
+import { item, type Item, type Project } from './model'
 import { storeQuestions } from './store-discovery'
 export function decide(p: Project, q: Item, answer: string, brSuggested = false): Project {
   const updated = {
     ...q,
+    ...(q.answer !== answer && q.owner && q.detail !== answer ? { owner: undefined } : {}),
     status: 'Confirmed' as const,
     source: 'Client' as const,
     approval: 'Approved' as const,
@@ -61,16 +63,7 @@ export function decide(p: Project, q: Item, answer: string, brSuggested = false)
     else drop('delivery')
   }
   if (p.category === 'E-Commerce') items = storeQuestions(items, p.request)
-  const tasks = p.tasks
-    .filter((t) => !t.link || items.some((i) => i.id === t.link))
-    .map((t) => (t.link === q.id ? { ...t, title: answer } : t))
-  if ((q.id === 'sections' || ticket) && !tasks.some((t) => t.link === q.id) && !/^no\b/i.test(answer))
-    tasks.push({ id: uid(), title: answer, link: q.id, done: false })
-  return {
-    ...p,
-    items,
-    tasks: tasks.filter((t) => !(ticket && t.link === q.id && /^no\b/i.test(answer))),
-  }
+  return { ...p, items, tasks: updateTasks(p, items, updated) }
 }
 export function skip(p: Project, id?: string): Project {
   return {

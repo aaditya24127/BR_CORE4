@@ -32,7 +32,7 @@ import {
   Pencil,
 } from 'lucide-react'
 import { Brand, Button, Modal, CopyAction } from '../ui'
-import { brief, type Project } from '../model'
+import { brief, draftText, type Project } from '../model'
 import { useProjects, flush } from '../api'
 import { layout, type Design, type Block, type Kind, type Props } from './schema'
 import { StudioDraft } from '../draft'
@@ -992,7 +992,7 @@ export default function Studio({ project: p, save, demo, tech }: Args) {
                     Review &amp; approve
                   </Link>
                 </Button>
-                <CopyAction value={p.manual ?? brief({ ...p, design: d })} label="Copy brief" />
+                <CopyAction value={draftText({ ...p, design: d })} label="Copy brief" />
               </div>
               <StudioDraft p={{ ...p, design: d }} save={save} />
             </>
