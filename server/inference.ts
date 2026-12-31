@@ -11,7 +11,7 @@ async function load() {
 }
 // Vite reloads the server module on edits. Retain only the shared model weights.
 const runtime = globalThis as typeof globalThis & { briefReadyModel?: ReturnType<typeof load> }
-async function infer(job: ReturnType<typeof inferenceJob>, signal: AbortSignal) {
+async function infer(job: ReturnType<typeof inferenceJob>, signal: AbortSignal, creative: boolean) {
   runtime.briefReadyModel ??= load().catch((e) => {
     runtime.briefReadyModel = undefined
     throw e
@@ -27,7 +27,7 @@ async function infer(job: ReturnType<typeof inferenceJob>, signal: AbortSignal) 
     })
     return await session.prompt(job.prompt + ' /no_think', {
       grammar,
-      temperature: 0.15,
+      temperature: creative ? 0.72 : 0.15,
       maxTokens: job.maxTokens,
       signal,
     })
@@ -70,7 +70,11 @@ export async function localAdvice(input: InferenceInput, cancel?: AbortSignal) {
       return finishInference((await response.json()).message.content, input, 'Ollama · local')
     }
     if (statSync('.local/qwen.gguf').size !== 1834426016) throw Error('Model unavailable')
-    return finishInference(await infer(job, signal), input, 'Qwen · local')
+    return finishInference(
+      await infer(job, signal, 'task' in input && input.task === 'copy'),
+      input,
+      'Qwen · local',
+    )
   } finally {
     pending--
     release()
