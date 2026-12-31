@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cloud, suggest, remoteAI } from './api'
+import { suggest } from './api'
 import type { SuggestionInput } from './br'
 
 // Keep generations tied to the exact draft and selection that started them.
@@ -20,15 +20,6 @@ export function useBR(scope: string) {
     return () => current.current?.abort()
   }, [scope])
   async function run(input: SuggestionInput) {
-    if (
-      cloud &&
-      !window.confirm(
-        'Send the request, project decisions, follow-ups and selected content for suggestions? This uses ' +
-          remoteAI +
-          '.',
-      )
-    )
-      return
     clear()
     const controller = new AbortController()
     current.current = controller

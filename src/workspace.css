@@ -262,6 +262,15 @@
 .idea textarea::placeholder {
   color: #626783;
 }
+.br-data-note {
+  margin: 0 3%;
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: #524d70;
+}
+.br-data-note summary {
+  cursor: pointer;
+}
 .hints {
   margin: 0 8% 0 3%;
   font-size: clamp(0.76rem, 0.84vw, 1rem);

@@ -75,7 +75,7 @@ async function generate(input: InferenceInput, provider: 'Workers AI' | 'Groq' |
 export async function routeBR(input: InferenceInput) {
   // Configure only server-side credentials from accounts with billing disabled.
   // Never send an earlier provider's result to the next one.
-  for (const provider of ['Workers AI', 'Groq', 'BR built-in rules', 'Gemini'] as const) {
+  for (const provider of ['Groq', 'Workers AI', 'BR built-in rules', 'Gemini'] as const) {
     try {
       if (provider === 'BR built-in rules') {
         const proposal = builtIn(input)

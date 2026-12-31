@@ -175,8 +175,6 @@ export default function TechnicalStudio({
     if (remaining) {
       filter('')
       visit(remaining[0])
-      if (window.matchMedia('(max-width:880px)').matches)
-        editor.current?.scrollIntoView({ block: 'start' })
       editor.current?.focus({ preventScroll: true })
     }
     announce(remaining ? title + ' approved' : 'All technical decisions resolved')

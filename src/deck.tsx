@@ -26,7 +26,6 @@ export function Deck({
 }) {
   const focus = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
     focus.current?.focus({ preventScroll: true })
   }, [identity])
   return (

@@ -59,7 +59,6 @@ import {
   priorities,
   questions,
   clientQuestions,
-  clientQuestionLimit,
   modes,
   readiness,
   brief,
@@ -406,7 +405,6 @@ export function Discovery({ project }: { project?: Project }) {
       ? questions(p).find((i) => i.id.startsWith('sale-') && !i.skipped)
       : undefined
   const [filter, filterBy] = useState<Kind | 'All'>('All')
-  const [answered, setAnswered] = useState(0)
   const [returnTo, goBack] = useState('')
   function manageChecklist() {
     goBack(dialog)
@@ -442,8 +440,7 @@ export function Discovery({ project }: { project?: Project }) {
   function update(i: Item) {
     save({ ...p, items: p.items.map((a) => (a.id === i.id ? i : a)) })
   }
-  function question(q: Item, progress = 0) {
-    setAnswered(progress)
+  function question(q: Item) {
     edit(q)
     set('Answer')
   }
@@ -464,7 +461,7 @@ export function Discovery({ project }: { project?: Project }) {
   function next(updated: Project, id: string) {
     const rest = questions(updated).filter((q) => !q.skipped && q.id !== id)
     const related = rest.find((q) => q.priority === 'Critical' && !p.items.some((i) => i.id === q.id))
-    if (rest.length && answered + 1 < clientQuestionLimit) question(related || rest[0], answered + 1)
+    if (rest.length) question(related || rest[0])
     else set('Draft brief')
   }
   function editRow(i: Item) {

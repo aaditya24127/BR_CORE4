@@ -18,7 +18,7 @@ import {
   WandSparkles,
 } from 'lucide-react'
 import { Brand, Button, CopyAction } from './ui'
-import { questions, clientQuestionLimit, questionList, groups, type Item, type Project } from './model'
+import { questions, questionList, groups, type Item, type Project } from './model'
 import { stageItems } from './planning'
 import { Deck, BriefChoice, MotionSample } from './deck'
 import { RoundReview } from './plan-check'
@@ -168,7 +168,7 @@ function Interview({
     return {
       history,
       ahead,
-      next: history.length < clientQuestionLimit ? candidate : undefined,
+      next: candidate,
       remaining: new Set([...available.map((q) => q.id), ...ahead]).size,
     }
   }
@@ -202,13 +202,15 @@ function Interview({
             back={back}
             next={next?.title || 'Design options'}
             index={trail.length + 1}
-            total={Math.min(clientQuestionLimit, trail.length + 1 + remaining)}
+            total={trail.length + 1 + remaining}
           >
             {fields}
           </Deck>
         )
       })}
-      <p className="br-footnote">Up to seven questions per round. Your choices shape what comes next.</p>
+      <p className="br-footnote">
+        Your answers may add follow-up questions. Skip any you’re unsure about.
+      </p>
     </>
   )
 }

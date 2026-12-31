@@ -308,19 +308,6 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                       input.current?.focus()
                       return
                     }
-                    if (
-                      mode !== 'Manual' &&
-                      cloud &&
-                      !window.confirm(
-                        'Send this request for an extra question? This uses ' +
-                          remoteAI +
-                          '. Cancel to continue with guided questions only.',
-                      )
-                    ) {
-                      setMode('Manual')
-                      void save(discover(request, 'Manual', cat || detect(request)), true)
-                      return
-                    }
                     void save(discover(request, mode, cat || detect(request)), true)
                   }}
                 >
@@ -350,6 +337,12 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                   <p role="alert" className="error">
                     {error}
                   </p>
+                )}
+                {cloud && mode !== 'Manual' && (
+                  <details className="br-data-note">
+                    <summary>BR uses online AI. Leave out private details or choose Manual.</summary>
+                    {remoteAI}.
+                  </details>
                 )}
                 <div className="hints row between">
                   <span>

@@ -46,30 +46,34 @@ it('requires a session for a saved project', async () => {
   expect((await send(false)).status).toBe(401)
   expect(mock).not.toHaveBeenCalled()
 })
-it('uses only the worker when available, filtering unverified evidence', async () => {
-  const mock = gateway().mockResolvedValueOnce(
-    Response.json({
-      provider: 'Workers AI',
-      topic: 'Pickup',
-      quote: 'Invented text',
-      question: 'Can customers collect orders?',
-      suggestion: 'Offer pickup',
-      evidence: ['bakery', 'not supplied'],
-    }),
-  )
+it('uses the worker after Groq runs out of quota, filtering unverified evidence', async () => {
+  const mock = gateway()
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        provider: 'Workers AI',
+        topic: 'Pickup',
+        quote: 'Invented text',
+        question: 'Can customers collect orders?',
+        suggestion: 'Offer pickup',
+        evidence: ['bakery', 'not supplied'],
+      }),
+    )
   expect(await (await send()).json()).toMatchObject({
     quote: '',
     evidence: ['bakery'],
     provider: 'Workers AI',
   })
-  expect(mock).toHaveBeenCalledTimes(1)
+  expect(mock).toHaveBeenCalledTimes(2)
+  expect(mock.mock.calls[1][0]).toContain('workers.dev')
 })
-it('falls back to Groq after an invalid response', async () => {
-  const mock = gateway()
-    .mockResolvedValueOnce(Response.json({ provider: 'Workers AI', options: ['Z'] }))
-    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"options":["B"]}' } }] }))
+it('uses Groq first without consuming Cloudflare quota on success', async () => {
+  const mock = gateway().mockResolvedValueOnce(
+    Response.json({ choices: [{ message: { content: '{"options":["B"]}' } }] }),
+  )
   expect(await routeBR(pick)).toEqual({ provider: 'Groq', options: ['B'] })
-  expect(mock.mock.calls[1][0]).toContain('api.groq.com')
+  expect(mock).toHaveBeenCalledTimes(1)
+  expect(mock.mock.calls[0][0]).toContain('api.groq.com')
 })
 it('uses BR before Gemini for a matching booking question', async () => {
   const mock = gateway().mockResolvedValue(new Response(null, { status: 429 }))

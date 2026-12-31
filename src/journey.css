@@ -457,6 +457,7 @@
   margin-right: auto;
 }
 .br-deck {
+  overflow-anchor: none;
   position: relative;
   display: grid;
   align-items: center;
@@ -594,7 +595,8 @@
 }
 .br-ticks {
   display: flex;
-  gap: 5px;
+  gap: min(5px, 1%);
+  overflow: hidden;
   margin: -2px 0 6px;
 }
 .br-ticks i {

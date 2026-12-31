@@ -1,7 +1,7 @@
 import { useState, useEffect, useEffectEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ClipboardCheck, Lightbulb, Sparkles } from 'lucide-react'
-import { ask, cloud, remoteAI } from './api'
+import { ask, cloud } from './api'
 import { analystInput, usableQuestion } from './analyst'
 import { checkPlan, guidanceFor } from './planning'
 import { item, questions, type Project, type Item } from './model'
@@ -94,7 +94,7 @@ export function RoundReview({
   const enabled =
     p.mode !== 'Manual' &&
     !p.items.some((i) => i.id === 'sale-kind' && !i.answer) &&
-    !p.items.filter((i) => i.status !== 'Confirmed').every((i) => i.skipped)
+    p.items.some((i) => i.answer || (i.status !== 'Confirmed' && !i.skipped))
   const auto =
     enabled &&
     !cloud &&
@@ -154,18 +154,7 @@ export function RoundReview({
             </>
           )}
           {(!auto || state.message) && !state.message.includes('is checking') && (
-            <button
-              className="link"
-              onClick={() => {
-                if (
-                  !cloud ||
-                  window.confirm(
-                    'Send this request and its decisions for a follow-up? This uses ' + remoteAI + '.',
-                  )
-                )
-                  retry((n) => n + 1)
-              }}
-            >
+            <button className="link" onClick={() => retry((n) => n + 1)}>
               {state.message ? 'Check again' : 'Ask BR to check my answers'}
             </button>
           )}

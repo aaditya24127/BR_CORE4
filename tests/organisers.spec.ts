@@ -29,7 +29,9 @@ test('a short client round stays editable, with the complete list and original r
   await panel.getByRole('button', { name: 'Copy questions' }).click()
   expect(await clipboard()).toContain('Which pages and how many')
   await panel.locator('.question').first().click()
-  for (let i = 0; i < 7; i++) {
+  let reviewed = 0
+  while (await modal.getByText('Skip', { exact: true }).isVisible()) {
+    expect(++reviewed).toBeLessThan(40)
     const title = await modal.locator('h3').first().innerText()
     if (title.includes('launch date')) {
       await modal.getByLabel('Your answer').fill('1 May 2027')
@@ -41,6 +43,7 @@ test('a short client round stays editable, with the complete list and original r
       await modal.getByText('Skip', { exact: true }).click()
     }
   }
+  expect(reviewed).toBeGreaterThan(7)
   const draft = modal.locator('pre').last()
   await expect(draft).toContainText(request)
   await expect(draft).toContainText('Timeline — 1 May 2027')

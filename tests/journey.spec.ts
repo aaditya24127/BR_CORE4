@@ -12,6 +12,32 @@ async function start(page: Page) {
   await page.getByLabel('Project request').fill(request)
   await click(page, 'Start Discovery')
 }
+test('mobile discovery keeps the scroll position and reaches design only after every question', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 590 })
+  await start(page)
+  await click(page, 'Move to questions')
+  const card = page.locator('.br-current')
+  await click(page, 'No sign-up')
+  await card.getByText('Continue', { exact: true }).scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(0)
+  await click(page, 'Continue')
+  await expect(card).toContainText('Call to book')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await click(page, 'Call to book')
+  await click(page, 'Continue')
+  await expect(card).toContainText('When should people call')
+  let seen = 2
+  while (await card.isVisible()) {
+    expect(++seen).toBeLessThan(40)
+    await click(page, 'Skip')
+  }
+  expect(seen).toBeGreaterThan(7)
+  await expect(page.getByRole('button', { name: /Skip design/ })).toBeVisible()
+  await expect(page.getByText(/Answer more questions \(/)).toHaveCount(0)
+})
 test('review, 3D question deck, early draft, full skip with visual preferences and reload', async ({
   page,
 }) => {
