@@ -1,0 +1,45 @@
+.design-check {
+  max-height: 61dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 10px 2px;
+  scrollbar-width: thin;
+}
+.design-check > div {
+  color: #563acb;
+  font-size: 14px;
+}
+.design-check > p {
+  font-size: 14px;
+  color: #626685;
+  margin: 6px 0 18px;
+}
+.design-check fieldset {
+  border-top: 1px solid #e7e5f4;
+  margin: 12px 0;
+  padding-top: 8px;
+  min-width: 0;
+}
+.design-check legend {
+  font-weight: 650;
+  font-size: 15px;
+  padding-right: 8px;
+}
+.design-check fieldset button {
+  padding: 8px 12px;
+  border: 1px solid #dedff2;
+  border-radius: 10px;
+  background: white;
+  margin: 4px 6px 4px 0;
+  font-size: 13px;
+}
+.design-check fieldset button[aria-pressed='true'],
+.design-check fieldset button:hover {
+  background: #f2eeff;
+  color: #5023db;
+  border-color: #7252f7;
+}
+.design-check input {
+  width: 100%;
+  margin: 8px 0;
+}

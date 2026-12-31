@@ -1,5 +1,7 @@
 import { item, uid, type Item, type Project, type Mode } from './model'
 
+import { extractRequest } from './extract'
+import { addAgreed, agreed, kindOf, isPage } from './scope'
 import { salesSubject, storeQuestions } from './store-discovery'
 const kinds: [RegExp, string][] = [
   [/wrestl|wwe|mfn night|concert|event\b|festival|ticketing|sell(?:ing)? tickets?/i, 'Events'],
@@ -16,69 +18,82 @@ const kinds: [RegExp, string][] = [
   [/dashboard/i, 'Dashboard'],
   [/mobile app|android|iphone/i, 'Mobile App'],
   [/web app|saas/i, 'Web App'],
-  [/website|web site/i, 'Website'],
+  [/\b(?:web ?site|site)\b/i, 'Website'],
 ]
 export const detect = (s: string) =>
   salesSubject(s) && !kinds[0][0].test(s) ? 'E-Commerce' : kinds.find(([r]) => r.test(s))?.[1] || 'Other'
 
-const terms: [string, RegExp, boolean?][] = [
-  [
-    'Website',
-    /\b(?:(?:e[- ]?commerce|portfolio|business|hospital|school|event|restaurant|travel|hotel|wwe) )?(?:web ?site|site)\b/i,
-    true,
-  ],
-  ['Online store', /\b(?:online store|online shop|e-?commerce|marketplace)\b/i, true],
-  [
-    'Application',
-    /\b(?:web app(?:lication)?|mobile app(?:lication)?|dashboard|portal|android app|iOS app|app)\b/i,
-    true,
-  ],
-  [
-    'Project context',
-    /\b(?:MFN Night|wrestling|WWE|clinic|fitness|restaurant|portfolio|hospital|learning platform|school|travel agency|hotel)\b/i,
-  ],
-  ['Home page', /\bhome ?page\b/i, true],
-  ['About page', /\babout (?:us|page)\b/i, true],
-  ['Contact form', /\b(?:contact (?:page with a )?form|lead capture form)\b/i, true],
-  ['Contact page', /\bcontact page\b/i, true],
-  ['Products', /\bproducts?\/services?|product (?:catalog(?:ue)?|listings?|pages?|grid)\b/i, true],
-  ['Online payments', /\b(?:(?:online|card|digital|secure|stripe|upi) )?payments?\b/i, true],
-  ['Shopping cart', /\b(?:shopping )?cart\b/i, true],
-  ['Checkout', /\b(?:guest )?checkout\b/i, true],
-  ['Bookings', /\b(?:appointment booking|book appointments|bookings?|reservations?)\b/i, true],
-  ['Responsive design', /\b(?:mobile[- ]friendly|responsive(?: design)?)\b/i, true],
-  ['Ticketing', /\b(?:ticket (?:sales|booking)|ticketing|sell tickets|tickets?)\b/i, true],
-  ['Order tracking', /\border tracking\b/i, true],
-  ['User progress', /\bprogress tracking\b/i, true],
-  ['Certificates', /\bcertificates?\b/i, true],
-  ['Doctor profiles', /\bdoctor profiles?\b/i, true],
-  ['Login', /\b(?:log[ -]?in|sign[ -]?in|user accounts?)\b/i, true],
-  ['Gallery', /\b(?:photo |project |image )?gallery\b/i, true],
-  ['Blog', /\bblog\b/i, true],
-  ['Administration', /\badmin (?:panel|dashboard)\b/i, true],
-  ['Search', /\bsearch(?: bar)?\b/i, true],
-  ['Match cards', /\bmatch cards?\b/i, true],
-  ['Roster', /\b(?:wrestler )?roster\b/i, true],
-  ['Page count', /\b(?:\d+|one|two|three|four|five|six|single|multi)[- ]pages?\b/i],
-  [
-    'Budget',
-    /(?:[$₹£€]\s?\d+(?:[.,]\d+)*[kKmM]?|\b(?:INR|USD|Rs\.?)\s*[\d,.]+(?:k| lakh)?|\b[\d,.]+(?:k)? (?:dollars|rupees|USD|INR))\b/i,
-  ],
-  [
-    'Timeline',
-    /\b(?:\d+(?:\s*[-–]\s*\d+)?\s*(?:days?|weeks?|months?)|\d{4}-\d\d-\d\d|(?:\d{1,2} )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (?:\d{1,2},? )?\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2})\b/i,
-  ],
-  [
-    'Content responsibility',
-    /\b(?:we|i|client|developer|you)(?: will|'ll| shall| to) (?:provide|supply|write|send|prepare) [^.!?\n]{2,100}/i,
-  ],
-  [
-    'Goal',
-    /\b(?:generate leads|showcase (?:our|my) (?:products|work)|sell(?:ing)? [\w -]{2,30}|promote [\w -]{2,30})\b/i,
-  ],
-  ['Target audience', /\b(?:target audience(?: is|:)|aimed at|designed for|targeting) [^.,!?\n]{2,80}/i],
+const counts = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
 ]
-const scope = ['Single page', 'Multi-page website', 'Interactive platform', 'Mobile-first experience']
+export function pageQuestion(items: Item[]) {
+  const names = items.filter((i) => agreed(i) && isPage(i)).map((i) => i.detail)
+  const count = items.find((i) => i.title === 'Page count')
+  if (count && !agreed(count)) return ''
+  const token = count?.detail.toLowerCase().split(/[- ]/)[0]
+  const size = token === 'single' ? 1 : Number(token) || counts.indexOf(token || '')
+  if (size > 0) {
+    if (names.length === size || (size === 1 && !names.length)) return ''
+    if (names.length > size)
+      return 'The list contains more pages than the stated count. Which pages should be included at launch?'
+    if (names.length)
+      return (
+        'Which other pages are needed to reach ' +
+        size +
+        ' pages, besides ' +
+        names.join(', ').slice(0, 260) +
+        '?'
+      )
+    return 'Which ' + size + ' pages should the website include?'
+  }
+  if (names.length >= 2 || items.some((i) => i.title === 'Required page')) return ''
+  return names.length
+    ? 'How many pages are needed in total, and which others besides ' +
+        names.join(', ').slice(0, 260) +
+        '?'
+    : 'How many pages should the website have, and what are their names?'
+}
+
+export function missingContent(items: Item[]) {
+  const supplied = items
+    .filter(
+      (i) =>
+        agreed(i) &&
+        ((i.title === 'Exclusion' &&
+          /^no (?:logo|images?|photos?|branding|text|copy)\b/i.test(i.detail)) ||
+          (kindOf(i) === 'Responsibilities' &&
+            /:|\b(?:supply|supplies|supplied|provide[ds]?|send|sent|write|written|create[ds]?|prepare[ds]?|deliver(?:ed)?|source[ds]?|share[ds]?|responsible for|handle[ds]?|own(?:s|ed)?)\b/i.test(
+              i.detail,
+            ))),
+    )
+    .map((i) => i.detail)
+    .join('\n')
+  if (
+    /\b(?:all (?:of )?(?:the )?(?:website |site )?content|content (?:will be |is )?(?:provided|supplied|prepared|handled|written) by|(?:provide|supply|send|write|create|prepare|deliver|supplies|provides) (?:the )?(?:website |site )?content)\b/i.test(
+      supplied,
+    )
+  )
+    return ''
+  const missing = [
+    !/\b(?:text|copy|writing|articles?|descriptions?|written content)\b/i.test(supplied) && 'text',
+    !/\b(?:photos?|photographs?|photography|images?|pictures?|visuals?|graphics?)\b/i.test(supplied) &&
+      'images',
+    !/\b(?:logos?|brand|branding)\b/i.test(supplied) && 'branding',
+  ].filter(Boolean) as string[]
+  return new Intl.ListFormat('en-GB').format(missing)
+}
 const designs = [
   'Clean and minimal',
   'Bold and energetic',
@@ -92,78 +107,7 @@ export function discover(
 ): Project {
   if (category === 'Website' && detect(request) === 'E-Commerce') category = 'E-Commerce'
   const sales = category === 'E-Commerce' && salesSubject(request)
-  const items: Item[] = []
-  const tasks: Project['tasks'] = []
-  const negated = new Set<string>()
-  for (const [title, re, deliver] of terms) {
-    const m = re.exec(request)
-    if (!m || items.some((i) => i.status === 'Confirmed' && i.quote.includes(m[0]) && i.quote !== m[0]))
-      continue
-    const before =
-      request
-        .slice(0, m.index)
-        .split(/[.!?\n;]/)
-        .pop() || ''
-    const after = request.slice(m.index + m[0].length)
-    const no =
-      /\b(no|not|without|exclude|skip|avoid|don't|do not|never|doesn't)\b[^,;]{0,45}$/i.test(before) ||
-      /^\s+(?:is )?not (?:needed|required|wanted)/i.test(after)
-    // Prices and event dates may be unrelated to a build budget or deadline.
-    if (
-      title === 'Budget' &&
-      !/budget|spend|cost limit|price cap|project cost/i.test(before + ' ' + after.slice(0, 18))
-    ) {
-      continue
-    }
-    if (
-      title === 'Timeline' &&
-      !/deadline|launch|due|deliver|time *line|complete|finish|ready|within|by\s*$/i.test(
-        before + ' ' + after.slice(0, 16),
-      ) &&
-      !/\bby\s*$/i.test(before)
-    ) {
-      continue
-    }
-    const repeated = re.test(after)
-    const disputed =
-      repeated && /\b(no|not|without|exclude|skip|avoid|don't|never)\b/i.test(after.slice(0, 180))
-    const uncertain =
-      disputed ||
-      /\b(maybe|could|might|optional|possibly|if possible|around|roughly|about(?! (?:us|page))|approximately|hope|hoping|unsure|whether|consider)\b/i.test(
-        before,
-      ) ||
-      /^[^.!?\n]{0,50}\?/.test(after) ||
-      /^\s*(?:is )?(?:optional|maybe|if possible|or )/i.test(after)
-    const conflict =
-      disputed ||
-      (title === 'Login' &&
-        /\b(no|without) (?:a )?(?:login|accounts?).*(?:order history|must log in|require login)/is.test(
-          request,
-        ))
-    const quote =
-      no || uncertain || conflict
-        ? (before.slice(-160) + m[0] + after.split(/[.!?\n;]/)[0].slice(0, 160)).trim()
-        : m[0]
-    if (no) negated.add(title)
-    const open = conflict || uncertain || no
-    const row = item(title, {
-      status: open ? 'Unclear' : 'Confirmed',
-      source: 'Request',
-      quote,
-      detail: open
-        ? conflict
-          ? 'These requirements may conflict.'
-          : no
-            ? 'Verify this exclusion.'
-            : 'The wording is tentative.'
-        : quote,
-      approval: open ? 'Open' : 'Evidence',
-      question: open ? 'What is the final decision on ' + title.toLowerCase() + '?' : '',
-      priority: 'Critical',
-    })
-    items.push(row)
-    if (deliver && !open) tasks.push({ id: uid(), title: quote, done: false, link: row.id })
-  }
+  const { items, negated } = extractRequest(request)
   function ask(
     id: string,
     title: string,
@@ -337,7 +281,13 @@ export function discover(
   ask(
     'audience',
     'Target audience',
-    'Who will use the ' + (category === 'Other' ? 'project' : category.toLowerCase() + ' site') + '?',
+    'Who will use the ' +
+      (category === 'Other'
+        ? 'project'
+        : /^(Website|Web App|Mobile App|Dashboard|Booking System)$/.test(category)
+          ? category.toLowerCase()
+          : category.toLowerCase() + ' site') +
+      '?',
     [
       wrestling
         ? 'Wrestling fans'
@@ -354,39 +304,103 @@ export function discover(
     ],
     '',
     false,
+    category === 'Website' ? 'Important' : 'Critical',
+  )
+  const pagePrompt = pageQuestion(items)
+  if (pagePrompt && !['Mobile App', 'Dashboard', 'Web App'].includes(category))
+    ask('pages', 'Required pages', pagePrompt, [], '', false, 'Critical')
+
+  const outcomes = items
+    .filter((i) => agreed(i) && ['Feature behaviour', 'Definition of completion'].includes(i.title))
+    .map((i) => i.detail)
+    .join('\n')
+  const form = items.find((i) => agreed(i) && i.kind === 'Features' && /\bforms?$/i.test(i.quote))
+  if (
+    form &&
+    !/\b(?:forms?|submi\w+|enquir\w+|inquir\w+|it (?:should|must|will) (?:send|email|redirect|notify))\b/i.test(
+      outcomes,
+    )
+  )
+    ask(
+      'behaviour',
+      'Form behaviour',
+      'What should happen after someone submits the ' + form.quote.slice(0, 200) + '?',
+      ['Email the team', 'Save the enquiry', 'Send a confirmation', 'Show a thank-you message'],
+      '',
+      true,
+      'Critical',
+    )
+  else if (!items.some((i) => i.kind === 'Features' && agreed(i)) && !preset[category] && !sales)
+    ask(
+      'features',
+      'Required features',
+      category === 'Mobile App' || category === 'Web App'
+        ? 'What must people be able to do in the app?'
+        : 'What must visitors be able to do on the site?',
+      ['Browse products or services', 'Send an enquiry', 'Make a booking', 'Buy online'],
+      '',
+      true,
+      'Critical',
+    )
+  const content = missingContent(items)
+  if (content)
+    ask(
+      'content',
+      'Content responsibility',
+      'Who will supply the ' + content + '?',
+      [
+        'The client will supply the ' + content,
+        'The developer will supply the ' + content,
+        'The content team will supply the ' + content,
+        'An external agency will supply the ' + content,
+      ],
+      '',
+      false,
+      'Critical',
+    )
+  ask(
+    'complete',
+    'Definition of completion',
+    'What must work or be delivered before you accept the project as complete?',
+    [],
+    '',
+    false,
     'Critical',
   )
+  let styleSpecified = false
   for (const m of request.matchAll(
     /\b(modern|simple|clean|professional|user[- ]friendly|fast|quickly|asap|soon|premium|easy|quick|beautiful|reasonable|cheap|affordable)\b/gi,
   )) {
     const word = m[0]
-    const timing = /asap|soon|quickly/i.test(word)
+    const timing = /^(?:asap|soon|quickly)$/i.test(word)
     const speed = /^fast$/i.test(word)
+    const style = /^(?:modern|clean|professional|beautiful|premium)$/i.test(word)
+    const topic = timing ? 'Timeline' : style && !styleSpecified ? 'Design style' : '“' + word + '”'
+    styleSpecified ||= style
     const key = 'vague-' + word.toLowerCase()
     ask(
       key,
-      '“' + word + '”',
+      topic,
       timing
         ? 'What exact launch date does “' + word + '” mean?'
         : speed
           ? 'What measurable speed would count as fast?'
-          : 'What does “' + word + '” mean for this project?',
-      timing || speed ? [] : designs,
+          : style
+            ? 'What does “' + word + '” look like to you? Can you share a reference website?'
+            : 'What does “' + word + '” mean for this project?',
+      style ? designs : [],
       '',
       false,
       timing ? 'Critical' : 'Important',
       word,
-      'This needs a specific target or an example.',
+      timing
+        ? 'The request does not specify a launch date.'
+        : style
+          ? 'A visual reference would clarify the style.'
+          : 'This needs a specific target or an example.',
     )
   }
-  if (!items.some((i) => i.title === 'Page count'))
-    ask(
-      'scope',
-      'Website scope',
-      'What scale of experience do you need?',
-      scope,
-      event || portfolio ? scope[0] : scope[1],
-    )
+  ask('date', 'Timeline', 'What is the target launch date?', [], '', false, 'Critical')
   const sections = wrestling
     ? [
         'Hero banner',
@@ -426,30 +440,15 @@ export function discover(
         : 'Hero banner, About, Contact',
     true,
   )
-  ask(
-    'style',
-    'Design style',
-    'Which visual direction feels right?',
-    wrestling ? ['Cinematic arena', 'Championship gold', 'Underground', 'Modern sports'] : designs,
-    wrestling ? 'Cinematic arena' : designs[0],
-  )
-  ask('content', 'Content responsibility', 'Who supplies the text, images and branding?', [
-    'I will',
-    'The developer',
-    'A content team',
-    'Shared responsibility',
-  ])
-  if (!items.some((i) => i.id === 'vague-asap')) ask('date', 'Timeline', 'When should this launch?')
+  if (!styleSpecified)
+    ask(
+      'style',
+      'Design style',
+      'Which visual direction feels right?',
+      wrestling ? ['Cinematic arena', 'Championship gold', 'Underground', 'Modern sports'] : designs,
+      wrestling ? 'Cinematic arena' : designs[0],
+    )
   ask('budget', 'Budget', 'What budget and currency should we plan for?')
-  ask(
-    'complete',
-    'Definition of completion',
-    'What will you check before accepting the project?',
-    [],
-    '',
-    false,
-    'Optional',
-  )
   const name = sales
     ? sales[0].toUpperCase() + sales.slice(1) + ' store'
     : /mfn night/i.test(request)
@@ -468,9 +467,10 @@ export function discover(
     category,
     items: (sales ? storeQuestions(items, request) : items).map((i) => ({
       ...i,
+      kind: kindOf(i),
       skipped: mode === 'Let BR Decide' && i.status !== 'Confirmed',
     })),
-    tasks,
+    tasks: addAgreed([], items),
     notes: [],
     updated: Date.now(),
     revision: 0,

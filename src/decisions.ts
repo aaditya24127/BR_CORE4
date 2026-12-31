@@ -1,8 +1,21 @@
-import { item, uid, type Item, type Project } from './model'
+import { updateTasks } from './scope'
+import { item, type Item, type Project } from './model'
 import { storeQuestions } from './store-discovery'
+import { pageQuestion, missingContent } from './discovery'
 export function decide(p: Project, q: Item, answer: string, brSuggested = false): Project {
+  const countOnly =
+    q.id === 'pages' &&
+    /^(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|single|multi)(?:[- ]pages?)?$/i.test(
+      answer.trim(),
+    )
   const updated = {
     ...q,
+    ...(countOnly
+      ? { title: 'Page count', kind: 'Constraints' as const }
+      : q.id === 'pages' && q.title === 'Page count'
+        ? { title: 'Required pages', kind: 'Deliverables' as const }
+        : {}),
+    ...(q.answer !== answer && q.owner && q.detail !== answer ? { owner: undefined } : {}),
     status: 'Confirmed' as const,
     source: 'Client' as const,
     approval: 'Approved' as const,
@@ -18,6 +31,27 @@ export function decide(p: Project, q: Item, answer: string, brSuggested = false)
   }
   const drop = (id: string) => {
     items = items.filter((i) => i.id !== id)
+  }
+  // A count by itself doesn't settle the page names. Keep the answer and ask
+  // only for what remains. An edit can also complete the original decision.
+  if (q.id === 'pages') {
+    const followup = items.find((i) => i.id === 'page-names')
+    if (!followup?.answer) {
+      drop('page-names')
+      const prompt = countOnly && pageQuestion(items)
+      if (prompt) add('page-names', 'Required pages', prompt, [])
+    }
+  }
+  if (q.id === 'content' || q.id.startsWith('content-more-')) {
+    const remaining = missingContent(items)
+    const previous = missingContent(p.items)
+    if (remaining !== previous) {
+      items = items.filter((i) => !i.id.startsWith('content-more-') || i.answer)
+      if (remaining) {
+        const id = 'content-more-' + remaining.replace(/\W+/g, '-')
+        add(id, 'Remaining content responsibility', 'Who will supply the ' + remaining + '?', [])
+      }
+    }
   }
   const ticket = q.id === 'tickets' || q.title === 'Ticketing'
   if (ticket) {
@@ -61,16 +95,7 @@ export function decide(p: Project, q: Item, answer: string, brSuggested = false)
     else drop('delivery')
   }
   if (p.category === 'E-Commerce') items = storeQuestions(items, p.request)
-  const tasks = p.tasks
-    .filter((t) => !t.link || items.some((i) => i.id === t.link))
-    .map((t) => (t.link === q.id ? { ...t, title: answer } : t))
-  if ((q.id === 'sections' || ticket) && !tasks.some((t) => t.link === q.id) && !/^no\b/i.test(answer))
-    tasks.push({ id: uid(), title: answer, link: q.id, done: false })
-  return {
-    ...p,
-    items,
-    tasks: tasks.filter((t) => !(ticket && t.link === q.id && /^no\b/i.test(answer))),
-  }
+  return { ...p, items, tasks: updateTasks(p, items, updated) }
 }
 export function skip(p: Project, id?: string): Project {
   return {

@@ -220,6 +220,29 @@
 }
 .question-nav {
   padding: 13px 17px 16px;
+  border-top: 1px solid #edeef7;
+}
+.client-questions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #f8f7ff;
+  padding: 9px 15px;
+  font-size: 0.82rem;
+  color: #433595;
+}
+.client-questions .btn {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+.priority-list {
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cdc5fc transparent;
 }
 .tasks {
   padding-bottom: 14px;
@@ -415,4 +438,185 @@
   .question-nav {
     gap: 5px;
   }
+}
+
+.scope-filters,
+.check-actions,
+.draft-choice,
+.check-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scope-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 13px 13px 4px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scope-filters button {
+  border: 1px solid #e5e3f5;
+  background: #fff;
+  border-radius: 9px;
+  color: #474867;
+  padding: 6px 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.scope-filters span {
+  color: #695b94;
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.scope-filters button[aria-pressed='true'],
+.scope-filters button:hover {
+  background: var(--pale);
+  color: var(--accent);
+  border-color: #ccbeff;
+}
+.scope-empty {
+  padding: 26px 16px;
+}
+.scope-type {
+  color: var(--fg);
+  font-size: 0.72rem;
+  margin-left: 8px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.task-scroll {
+  max-height: 440px;
+  overflow: auto;
+}
+.task.is-done label {
+  color: #656c80;
+  text-decoration: line-through;
+}
+.check-actions {
+  padding: 12px 18px 8px;
+  gap: 15px;
+}
+.check-actions progress {
+  flex: 1;
+  min-width: 30px;
+  width: 0;
+  height: 7px;
+  accent-color: var(--accent);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--pale);
+}
+.check-actions progress::-webkit-progress-bar {
+  background: var(--pale);
+}
+.check-actions progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #9771fc, #5831df);
+}
+.check-actions .link,
+.draft-choice .link {
+  font-size: 0.84rem;
+  flex: none;
+}
+.draft-choice,
+.check-plan {
+  padding: 14px 16px;
+  background: linear-gradient(120deg, #f4f1ff, #f6f9ff);
+  border: 1px solid #e8e3fd;
+  border-radius: 14px;
+  gap: 14px;
+}
+.draft-choice {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.check-plan svg {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.check-plan small,
+.draft-choice small,
+.check-line small {
+  display: block;
+  margin-top: 4px;
+}
+.check-line {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.check-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.check-tools button:disabled {
+  opacity: 0.3;
+}
+.check-tools button:last-child {
+  color: #b42a4e;
+}
+.check-line small {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.check-lines {
+  max-height: 46dvh;
+  overflow-y: auto;
+  flex: none;
+  padding-inline: 4px;
+}
+.check-end {
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .check-line {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+  .check-tools {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .check-end {
+    gap: 12px;
+  }
+  .draft-choice {
+    gap: 8px;
+  }
+}
+
+.extracted {
+  container-type: inline-size;
+}
+@container (max-width:470px) {
+  .scope-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.modal pre.brief-body {
+  background: #fff;
+  border: 1px solid #e9e7f6;
+  box-shadow: 0 5px 18px #4b3db20a;
+  padding: clamp(14px, 3vw, 28px);
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+.brief-body .document-heading {
+  color: #5134b5;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+.brief-body .document-name {
+  font-size: 1.22rem;
+  font-weight: 750;
+  color: #131932;
+}
+.brief-body .completed-line {
+  color: #137651;
 }

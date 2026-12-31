@@ -1,6 +1,8 @@
 import { stages, outcome } from './decision-log.ts'
 import { designAnswers } from './design-intent.ts'
 import { layout, tech, studioBrief } from './editor/schema.ts'
+import { kinds, kindOf, scopeKinds, checklist, agreed, liveChecklist } from './scope.ts'
+export { checklist } from './scope.ts'
 import { z } from 'zod'
 export const modes = ['Manual', 'BR Assisted', 'Let BR Decide'] as const
 export const exampleRequest =
@@ -11,6 +13,8 @@ const label = z.string().trim().min(1).max(500)
 export const itemSchema = z.object({
   id: label,
   title: label,
+  kind: z.enum(kinds).optional(),
+  owner: z.enum(['Client', 'Developer', 'Other']).optional(),
   status: z.enum(groups),
   detail: z.string().max(2000),
   quote: z.string().max(2000),
@@ -114,16 +118,57 @@ export function item(title: string, partial: Partial<Item> = {}): Item {
 export const unresolved = (p: Project) => p.items.filter((i) => i.status !== 'Confirmed')
 export const questions = (p: Project) =>
   unresolved(p)
-    .filter((i) => i.question)
-    .sort((a, b) => priorities.indexOf(a.priority) - priorities.indexOf(b.priority))
+    .filter((i) => i.question && i.approval !== 'Rejected')
+    .sort(
+      (a, b) =>
+        priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
+        Number(b.status === 'Unclear') - Number(a.status === 'Unclear'),
+    )
 export const readiness = (p: Project) =>
   p.items.length ? Math.round(100 * (1 - unresolved(p).length / p.items.length)) : 0
-export const checklist = (p: Project) =>
-  p.tasks.map((t) => (t.done ? '[x] ' : '[ ] ') + t.title).join('\n')
-export const questionList = (p: Project) =>
-  questions(p)
-    .map((q, n) => n + 1 + '. [' + q.priority + '] ' + q.question)
-    .join('\n')
+export const clientQuestionLimit = 7
+export const clientQuestions = (p: Project) => {
+  const all = questions(p)
+  const active = all.filter((q) => !q.skipped)
+  // Skipped decisions remain available to send to the client after Skip All.
+  return (active.length ? active : all).slice(0, clientQuestionLimit)
+}
+export const questionList = (p: Project, list = questions(p)) =>
+  list.map((q, n) => n + 1 + '. [' + q.priority + '] ' + q.question).join('\n')
+function scopeEntry(i: Item) {
+  const detail = i.answer || i.detail
+  const redundant =
+    i.title.toLowerCase() === detail.toLowerCase() ||
+    ['Deliverable', 'Feature', 'Constraint'].includes(i.title)
+  const description = redundant ? detail : i.title + ' — ' + detail
+  return '• ' + description + (i.approval === 'Approved' ? ' [' + outcome(i) + ']' : '')
+}
+function scopeLines(p: Project) {
+  const lines: string[] = []
+  const confirmed = p.items.filter(agreed)
+  for (const kind of [...scopeKinds, 'Context'] as const) {
+    const selected = confirmed.filter((i) => kindOf(i) === kind)
+    if (kind === 'Context' && !selected.length) continue
+    lines.push('', kind, ...(selected.length ? selected.map(scopeEntry) : ['To be confirmed']))
+  }
+  lines.push('', 'Checklist', checklist(p) || 'To be confirmed')
+  return lines
+}
+
+export function confirmedBrief(p: Project) {
+  const gaps = unresolved(p).filter((i) => i.approval !== 'Rejected')
+  return [
+    p.category === 'Other' && p.name === p.request.trim().slice(0, 48)
+      ? 'PROJECT BRIEF'
+      : p.name.toUpperCase(),
+    'Confirmed scope',
+    ...scopeLines(p),
+    ...(gaps.length
+      ? ['', 'Still to confirm', ...gaps.map((i) => '• ' + i.title + ' — To be confirmed')]
+      : []),
+  ].join('\n')
+}
+
 export function brief(p: Project) {
   const lines = [
     p.name.toUpperCase(),
@@ -135,7 +180,8 @@ export function brief(p: Project) {
     '',
     ...p.notes.map((n) => 'Follow-up: ' + n),
   ]
-  for (const status of groups) {
+  lines.push('Confirmed scope', ...scopeLines(p))
+  for (const status of ['Unclear', 'Missing'] as const) {
     const list = p.items.filter((i) => i.status === status)
     lines.push(
       '',
@@ -151,7 +197,7 @@ export function brief(p: Project) {
               (i.approval === 'Approved' || i.approval === 'Rejected' || i.skipped
                 ? ' [' + outcome(i) + ']'
                 : '') +
-              (status === 'Unclear' ? ' · To be confirmed' : ''),
+              (i.detail !== 'To be confirmed' ? ' · To be confirmed' : ''),
           )
         : ['—']),
     )
@@ -181,9 +227,6 @@ export function brief(p: Project) {
     ...unresolved(p)
       .filter((i) => p.mode !== 'Manual' && i.suggestion && i.approval !== 'Rejected')
       .map((i) => i.title + ' — ' + i.suggestion),
-    '',
-    'Deliverables',
-    checklist(p) || 'To be confirmed',
   )
   lines.push(
     ...studioBrief(
@@ -195,4 +238,15 @@ export function brief(p: Project) {
   )
   if (!p.skipDesign && p.design) lines.push('', 'Design confirmation', ...designAnswers(p).slice(1))
   return lines.join('\n')
+}
+export function draftText(p: Project) {
+  return p.manual === null ? brief(p) : liveChecklist(p, p.manual)
+}
+export function draftOutdated(p: Project, generated = brief(p)) {
+  return (
+    p.manual !== null &&
+    (!p.base ||
+      liveChecklist(p, p.base) !== generated ||
+      (p.base !== generated && liveChecklist(p, p.manual) === p.manual))
+  )
 }

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { lazy, useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   House,
@@ -94,6 +94,7 @@ const workflow = [
   ['Technical', 'Define features and system behaviour', CodeXml],
   ['Finalise', 'Get your brief and share with developers', FileText],
 ] as const
+const Inbox = lazy(() => import('./handover').then((m) => ({ default: m.Inbox })))
 function categoryInfo(name: string) {
   return categories.find((c) => c[0] === name) || categories[7]
 }
@@ -133,7 +134,7 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
   const projects = useProjects((s) => s.projects)
     .slice()
     .sort((a, b) => b.updated - a.updated)
-  const [page, setPage] = useState('Discover'),
+  const [page, setPage] = useState(user.role === 'Developer' ? 'Developer Workspace' : 'Discover'),
     [menu, setMenu] = useState(false),
     [dialog, setDialog] = useState(''),
     [request, setRequest] = useState(''),
@@ -215,7 +216,11 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
           [
             ['Discover', House],
             ['My Projects', Folder],
+            ['My Handovers', FileText],
+            ['Shared with Me', UserRound],
+            ['Developer Workspace', LayoutGrid],
             ['Templates', Layers],
+            ['Design Library', Palette],
             ['Archive', FolderArchive],
             ['Knowledge Hub', BookOpen],
           ] as const
@@ -457,9 +462,33 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                 New Project
               </Button>
             </div>
-            {page === 'Templates' ? (
+            {page === 'Templates' || page === 'Design Library' ? (
               <>
-                <p>Start with a sample request and make it your own.</p>
+                <div className="panel stack">
+                  <h2>
+                    {page === 'Templates'
+                      ? 'Explore 400 editable layouts'
+                      : 'Explore components, themes and assets'}
+                  </h2>
+                  <p>
+                    Open the library in a project to customise it. Try the temporary sample to explore
+                    without saving.
+                  </p>
+                  <Link className="link" to="/demo#design" state={{ library: page }}>
+                    Explore in demo <ArrowRight />
+                  </Link>
+                  {current.map((p) => (
+                    <Link
+                      key={p.id}
+                      className="link"
+                      to={'/projects/' + p.id + '#design'}
+                      state={{ library: page }}
+                    >
+                      {p.name} <ArrowUpRight />
+                    </Link>
+                  ))}
+                </div>
+                <p>Or start with a sample request and make it your own.</p>
                 {templateGrid}
               </>
             ) : page === 'Knowledge Hub' ? (
@@ -479,7 +508,7 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                   Open example <ArrowUpRight />
                 </Link>
               </div>
-            ) : (
+            ) : page === 'My Projects' || page === 'Archive' ? (
               <>
                 <input
                   type="search"
@@ -495,6 +524,8 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                   )}
                 </div>
               </>
+            ) : (
+              <Inbox owner={page === 'My Handovers'} />
             )}
           </main>
         )}
@@ -525,8 +556,14 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
             )
           ) : dialog === 'Manage project' && selected ? (
             <>
-              <Link className="link" to={'/projects/' + selected.id}>
-                Open project <ArrowRight />
+              <Link className="link" to={'/projects/' + selected.id + '#design'}>
+                Open Visual Studio <ArrowRight />
+              </Link>
+              <Link className="link" to={'/projects/' + selected.id + '#technical'}>
+                Open Technical Studio <ArrowRight />
+              </Link>
+              <Link className="link" to={'/projects/' + selected.id + '#handover'}>
+                Developer Handover <ArrowRight />
               </Link>
               <label>
                 Project name
