@@ -40,7 +40,17 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { Brand, Button, CopyAction, Modal } from './ui'
-import { analyse, ask, change, cloud, useAnalysis, flush, useProjects } from './api'
+import {
+  analyse,
+  ask,
+  browserDemo,
+  change,
+  cloud,
+  useAnalysis,
+  flush,
+  useProjects,
+  remoteAI,
+} from './api'
 import {
   item,
   exampleRequest as example,
@@ -218,7 +228,7 @@ function Question({
   }
   const apply = (updated: Project) => {
     save(updated)
-    if (!demo && q.id === 'sale-kind' && updated.items.find((i) => i.id === q.id)?.answer)
+    if (!demo && !cloud && q.id === 'sale-kind' && updated.items.find((i) => i.id === q.id)?.answer)
       void analyse(updated)
     next(updated, q.id)
   }
@@ -514,7 +524,7 @@ export function Discovery({ project }: { project?: Project }) {
   if (location.hash === '#review' || location.hash.startsWith('#handover'))
     return (
       <>
-        <Handover p={p} save={save} demo={!project} />
+        <Handover p={p} save={save} demo={!project || browserDemo()} />
         {check}
       </>
     )
@@ -524,7 +534,7 @@ export function Discovery({ project }: { project?: Project }) {
         <Studio
           project={p}
           guided={guided}
-          demo={!project}
+          demo={!project || browserDemo()}
           save={save}
           tech={location.hash !== '#design'}
         />
@@ -1388,7 +1398,7 @@ export function Discovery({ project }: { project?: Project }) {
               </label>
               <small>
                 {cloud
-                  ? 'This sends the request, follow-ups and answers to Cloudflare Workers AI.'
+                  ? 'This sends the request, follow-ups and answers to ' + remoteAI + '.'
                   : 'This uses a model on your computer. No request is sent outside this machine.'}
               </small>
               {msg && <p role="alert">{msg}</p>}

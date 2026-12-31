@@ -113,7 +113,12 @@ export const brInput = z.discriminatedUnion('task', [copy, pick, plan, answer, e
 export type SuggestionInput = z.infer<typeof brInput>
 export const inferenceInput = z.union([brInput, assistInput.strict()])
 export type InferenceInput = z.infer<typeof inferenceInput>
-export const providerName = z.enum(['Qwen · local', 'Ollama · local', 'Workers AI'])
+export const providerName = z.enum([
+  'Qwen · local',
+  'Ollama · local',
+  'Workers AI',
+  'Nemotron · Vercel AI Gateway',
+])
 export type Provider = z.infer<typeof providerName>
 
 function clip(s: string, n: number) {

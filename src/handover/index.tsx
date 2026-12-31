@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useEffectEvent } from 'react'
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { ArrowRight, LockKeyhole, RefreshCw } from 'lucide-react'
 import { Button, Brand } from '../ui'
-import { me } from '../api'
+import { me, browserDemo } from '../api'
 import { version, type Summary, type RecordView } from './contract'
 import { publish, read, releases, post } from './service'
 import type { Project, User } from '../model'
@@ -155,6 +155,7 @@ export default function Handover({ p, save, demo = false }: Args) {
     if (!id) {
       if (
         demo &&
+        !browserDemo() &&
         p &&
         save &&
         !p.design &&

@@ -1,7 +1,7 @@
 import { useState, useEffect, useEffectEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ClipboardCheck, Lightbulb, Sparkles } from 'lucide-react'
-import { ask, cloud } from './api'
+import { ask, cloud, remoteAI } from './api'
 import { analystInput, usableQuestion } from './analyst'
 import { checkPlan, guidanceFor } from './planning'
 import { item, questions, type Project, type Item } from './model'
@@ -160,7 +160,7 @@ export function RoundReview({
                 if (
                   !cloud ||
                   window.confirm(
-                    'Send this request and its decisions to Cloudflare Workers AI for a follow-up?',
+                    'Send this request and its decisions for a follow-up? This uses ' + remoteAI + '.',
                   )
                 )
                   retry((n) => n + 1)

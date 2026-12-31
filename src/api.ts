@@ -5,12 +5,29 @@ import { checkAdvice, type Input } from './assist'
 import { brInput, providerName, checkOptions, type SuggestionInput } from './br'
 import { analystInput, usableQuestion } from './analyst'
 export const cloud = !!import.meta.env.VITE_SUPABASE_URL
+export const remoteAI =
+  import.meta.env.VITE_BR_GATEWAY === 'vercel'
+    ? 'Vercel AI Gateway (NVIDIA Nemotron). The provider may retain prompts and responses for model improvement. Avoid private information'
+    : 'Cloudflare Workers AI'
 async function init() {
   if (!cloud) return null
   const { createClient } = await import('@supabase/supabase-js')
   return createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 }
 export const client = init()
+const tabId = 'br.demo.session'
+const tabData = 'br.demo.projects'
+export const browserDemo = () => cloud && !!sessionStorage.getItem(tabId)
+function tabProjects(): Project[] {
+  return projectSchema.array().parse(JSON.parse(sessionStorage.getItem(tabData) || '[]'))
+}
+function saveTab(projects: Project[]) {
+  try {
+    sessionStorage.setItem(tabData, JSON.stringify(projects))
+  } catch {
+    throw Error('This demo tab is full. Export your brief before closing it.')
+  }
+}
 export async function request<T>(
   path: string,
   body?: unknown,
@@ -32,6 +49,7 @@ export async function request<T>(
   return data
 }
 export async function me() {
+  if (browserDemo()) return demoUser(sessionStorage.getItem(tabId)!)
   const c = await client
   if (!c) return request<User | null>('me')
   const {
@@ -47,12 +65,33 @@ export async function me() {
       } as User)
     : null
 }
+function openTabDemo() {
+  const id = crypto.randomUUID()
+  saveTab([])
+  sessionStorage.setItem(tabId, id)
+  return demoUser(id)
+}
 export async function signInDemo() {
   const c = await client
   if (!c) return request<User>('demo-login', {})
+  // A tab-only demo needs no Supabase account, session or database privileges.
+  const settings = await fetch(import.meta.env.VITE_SUPABASE_URL + '/auth/v1/settings', {
+    headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    signal: AbortSignal.timeout(3500),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+  if (!settings?.external?.anonymous_users) return openTabDemo()
   const { data, error } = await c.auth.signInAnonymously({
     options: { data: { name: 'Demo Account', role: 'Client' } },
   })
+  if (
+    error?.code === 'anonymous_provider_disabled' ||
+    error?.code === 'anonymous_sign_ins_disabled' ||
+    (error?.status === 422 && /anonymous/i.test(error.message))
+  ) {
+    return openTabDemo()
+  }
   if (error || !data.user)
     throw Error('Demo login is unavailable right now. You can still use your email.')
   return demoUser(data.user.id)
@@ -80,6 +119,12 @@ export async function sign(
   return u
 }
 export async function logout() {
+  if (browserDemo()) {
+    sessionStorage.removeItem(tabId)
+    sessionStorage.removeItem(tabData)
+    window.location.replace('/login')
+    return
+  }
   const c = await client
   if (!c) return request('logout', {})
   const { error } = await c.auth.signOut()
@@ -88,7 +133,13 @@ export async function logout() {
 export async function ask(input: Input, signal?: AbortSignal) {
   const c = await client
   const jwt = (await c?.auth.getSession())?.data.session?.access_token
-  const raw = await request<{ provider?: unknown }>('assist', input, 'POST', jwt, signal)
+  const raw = await request<{ provider?: unknown }>(
+    'assist',
+    browserDemo() ? { ...input, demo: true } : input,
+    'POST',
+    jwt,
+    signal,
+  )
   return { ...checkAdvice(raw, input), provider: providerName.safeParse(raw?.provider).data }
 }
 export async function suggest(input: SuggestionInput, signal?: AbortSignal) {
@@ -97,7 +148,7 @@ export async function suggest(input: SuggestionInput, signal?: AbortSignal) {
   const jwt = (await c?.auth.getSession())?.data.session?.access_token
   const result = await request<{ provider: unknown; options: unknown }>(
     'assist',
-    data,
+    browserDemo() ? { ...data, demo: true } : data,
     'POST',
     jwt,
     signal,
@@ -108,6 +159,7 @@ export async function suggest(input: SuggestionInput, signal?: AbortSignal) {
   }
 }
 async function read() {
+  if (browserDemo()) return tabProjects()
   const c = await client
   if (!c) return request<Project[]>('projects')
   const { error, data } = await c.from('projects').select('payload')
@@ -120,6 +172,10 @@ async function store(p: Project) {
   if (!c) return request<Project>('projects', payload, 'PUT')
   payload.updated = Date.now()
   payload.revision++
+  if (browserDemo()) {
+    saveTab([payload, ...tabProjects().filter((item) => item.id !== payload.id)])
+    return payload
+  }
   const row = { id: p.id, payload, revision: payload.revision }
   const { error } = await (
     p.revision
@@ -202,8 +258,12 @@ export async function analyse(p: Project) {
     })
     change({ ...current, items: [...current.items, ...proposals, row] })
     mark('')
-  } catch {
-    mark('Model unavailable. Guided questions are ready.')
+  } catch (e) {
+    mark(
+      e instanceof Error && e.message.startsWith('Online AI')
+        ? e.message
+        : 'Model unavailable. Guided questions are ready.',
+    )
   }
 }
 type State = { projects: Project[]; pending: boolean; error: string; conflict?: Project }
@@ -261,7 +321,8 @@ export function clearProjects() {
 export async function remove(id: string) {
   await flush()
   const c = await client
-  if (!c) await request('projects', { id }, 'DELETE')
+  if (browserDemo()) saveTab(tabProjects().filter((p) => p.id !== id))
+  else if (!c) await request('projects', { id }, 'DELETE')
   else {
     const { error } = await c.from('projects').delete().eq('id', id)
     if (error) throw error

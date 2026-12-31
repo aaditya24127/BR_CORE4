@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cloud, suggest } from './api'
+import { cloud, suggest, remoteAI } from './api'
 import type { SuggestionInput } from './br'
 
 // Keep generations tied to the exact draft and selection that started them.
@@ -23,7 +23,9 @@ export function useBR(scope: string) {
     if (
       cloud &&
       !window.confirm(
-        'Send the request, project decisions, follow-ups and selected content to Cloudflare Workers AI for suggestions?',
+        'Send the request, project decisions, follow-ups and selected content for suggestions? This uses ' +
+          remoteAI +
+          '.',
       )
     )
       return
@@ -39,7 +41,7 @@ export function useBR(scope: string) {
     } catch (e) {
       if (!controller.signal.aborted)
         setError(
-          e instanceof Error && /one minute|sign in/i.test(e.message)
+          e instanceof Error && /one minute|sign in|Online AI/i.test(e.message)
             ? e.message
             : 'BR couldn’t generate a usable suggestion. Retry or continue manually.',
         )

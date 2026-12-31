@@ -41,7 +41,7 @@ import { Brand, Button, Modal } from './ui'
 import { readiness, modes, uid, unresolved, type Mode, type Project, type User } from './model'
 import { discover, detect } from './discovery'
 import { Processing, processingDelay } from './processing'
-import { ask, analyse, cloud, useProjects, change, flush, remove } from './api'
+import { ask, analyse, browserDemo, cloud, useProjects, change, flush, remove, remoteAI } from './api'
 const categories: [string, LucideIcon, string][] = [
   ['Website', Monitor, '#6438ea'],
   ['Web App', LayoutGrid, '#7844b0'],
@@ -294,7 +294,11 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                 <h1>
                   Turn your idea into a <em>clear project plan</em>
                 </h1>
-                <p>Paste your project request, choose a template, or get BR’s suggestions to start.</p>
+                <p>
+                  {browserDemo()
+                    ? 'Temporary demo · Drafts stay in this tab. Export before closing. Uploads reset on reload.'
+                    : 'Paste your project request, choose a template, or get BR’s suggestions to start.'}
+                </p>
                 <form
                   data-br={mode !== 'Manual'}
                   onSubmit={(e) => {
@@ -308,10 +312,13 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                       mode !== 'Manual' &&
                       cloud &&
                       !window.confirm(
-                        'Send your request to Cloudflare Workers AI for an extra question? Cancel to use Manual instead.',
+                        'Send this request for an extra question? This uses ' +
+                          remoteAI +
+                          '. Cancel to continue with guided questions only.',
                       )
                     ) {
                       setMode('Manual')
+                      void save(discover(request, 'Manual', cat || detect(request)), true)
                       return
                     }
                     void save(discover(request, mode, cat || detect(request)), true)
@@ -532,6 +539,11 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
                   )}
                 </div>
               </>
+            ) : browserDemo() ? (
+              <p>
+                Open a demo project to preview its handover. Sign in with an email account to share
+                versions with developers.
+              </p>
             ) : (
               <Inbox owner={page === 'My Handovers'} />
             )}
@@ -636,7 +648,7 @@ export function Dashboard({ user, exit }: { user: User; exit: () => Promise<void
               </label>
               <small>
                 {cloud
-                  ? 'This sends the request to Cloudflare Workers AI.'
+                  ? 'This sends the request to ' + remoteAI + '.'
                   : 'BR runs on this computer. The first suggestion may take a few seconds.'}
               </small>
               {result && <p role="status">{result}</p>}

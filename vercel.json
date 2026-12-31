@@ -1,5 +1,6 @@
 {
   "framework": "vite",
+  "build": { "env": { "VITE_BR_GATEWAY": "vercel" } },
   "installCommand": "npm ci --ignore-scripts",
   "buildCommand": "node check-host.mjs && npm run build",
   "outputDirectory": "dist",

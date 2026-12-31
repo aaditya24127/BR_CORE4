@@ -57,7 +57,7 @@ import {
 import { read, invite, revoke, packageBlob, download, extract, post } from './service'
 import { compare, answer } from './document'
 import { DocumentView } from './review'
-import { ask, cloud } from '../api'
+import { ask, cloud, remoteAI } from '../api'
 const size = (n: number) =>
   n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
 const when = (date: number) =>
@@ -1125,7 +1125,11 @@ export function Delivery({ r, user, demo, all, list, route, reload, changed }: A
                         void run('Checking evidence…', async () => {
                           if (
                             cloud &&
-                            !confirm('Send these approved excerpts and your question to Workers AI?')
+                            !confirm(
+                              'Send these approved excerpts and your question? This uses ' +
+                                remoteAI +
+                                '.',
+                            )
                           )
                             return
                           const fresh = await read(s.id)
