@@ -1,3 +1,4 @@
+import { getVercelOidcToken } from '@vercel/oidc'
 import { inferenceInput, inferenceJob, finishInference } from '../src/br.ts'
 
 const model = 'nvidia/nemotron-3.5-lightning-free'
@@ -43,7 +44,7 @@ export async function handleAssist(request: Request) {
   )
   if (!parsed.success) return json({ error: 'Invalid BR request.' }, 400)
   const input = parsed.data
-  const token = process.env.VERCEL_OIDC_TOKEN
+  let stage = 'authentication'
   const signal = AbortSignal.timeout(48000)
   try {
     if (!input.demo) {
@@ -55,18 +56,28 @@ export async function handleAssist(request: Request) {
       })
       if (!auth.ok) return json({ error: 'Please sign in again.' }, 401)
     }
-    if (!token) return offline()
+    stage = 'runtime identity'
+    const token = process.env.VERCEL_OIDC_TOKEN || (await getVercelOidcToken())
+    if (!token) throw new Error()
+    stage = 'catalog'
     // Only this named free model is allowed. Fail closed if pricing changes.
     const catalog = await fetch(gateway + '/models', { signal, cache: 'no-store' })
-    if (!catalog.ok) return offline()
+    if (!catalog.ok) {
+      console.warn('BR catalog status', catalog.status)
+      return offline()
+    }
     const pricing = (await catalog.json()).data.find((m: { id: string }) => m.id === model)?.pricing
     if (
       pricing?.input !== '0' ||
       pricing?.output !== '0' ||
       Object.values(pricing).some((v) => Number(v) !== 0)
-    )
+    ) {
+      console.warn('BR free pricing unavailable')
       return offline()
+    }
+    stage = 'prompt'
     const job = inferenceJob(input)
+    stage = 'gateway'
     const result = await fetch(gateway + '/chat/completions', {
       method: 'POST',
       signal,
@@ -94,9 +105,11 @@ export async function handleAssist(request: Request) {
         )
       return offline()
     }
+    stage = 'response validation'
     const value = (await result.json()).choices[0].message.content
     return json(finishInference(value, input, 'Nemotron · Vercel AI Gateway'))
   } catch {
+    console.warn('BR unavailable during', stage)
     return offline()
   }
 }
