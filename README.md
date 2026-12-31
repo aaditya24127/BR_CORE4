@@ -1,49 +1,67 @@
-# BriefReady
+# BriefReady · Discovery, design and developer handover
 
-## Part 1 of 4 — Foundation & Requirement Discovery
+This README covers the combined project after all four team branches have been merged into Part 1.
 
-BriefReady helps a client turn a rough project idea into an editable brief. This first release includes the animated homepage, local accounts, the project dashboard, guided questions, BR suggestions, draft editing and project history.
+## Run locally
 
-### Run on your computer
-
-Use Node.js 24 and npm. From the repository root, run
+Use Node 24 and npm. From the repository root run the following commands. The first command restores dependencies when needed.
 
 ```sh
 npm ci --ignore-scripts
 npm run dev
 ```
 
-Open the local URL printed by Vite. Select **Try Demo** for a temporary project, or **Get Started** to create a local account and keep drafts between sessions. Use test credentials. Local accounts and project revisions live in `.local/briefready.sqlite`. Keep the development server on your own computer.
+Open the loopback URL printed by Vite. **Try Demo** opens a temporary, editable sample. **Get Started** creates a private local account with an email and password. Use test credentials. The local mode does not verify email or send reset links. Developers start in their shared inbox. Invitations appear in the app for existing accounts.
 
-### Try discovery
+Leave both Supabase settings empty to use the bundled development API. SQLite stores accounts, session digests, private projects, revision history, approved packages, grants and collaboration in .local/briefready.sqlite. Passwords are salted and hashed via Node scrypt. This local setup is intended for a single trusted computer. Do not expose the Vite server on a public network. Draft content is stored on disk without application-level encryption.
 
-1. Enter a request such as “Create a website for selling apples”.
-2. Review the extracted requirements and answer the questions. You can skip an item, write a custom answer or ask BR for a suggestion when available.
-3. Check which choices are confirmed, missing or still open. BR suggestions require client approval.
-4. Select **View Brief** to review the draft, edit the wording or copy it for a developer. You can return to the automatic draft later.
+## Visual and technical design
 
-The guided questions work without downloading a model. To enable local AI suggestions, set `OLLAMA_MODEL` in `.env.local` to a model already served by Ollama on `127.0.0.1:11434` and restart Vite. Alternatively, run `./scripts/local-model.ps1` in PowerShell to download and verify the Qwen3 1.7B Q8 model. Model weights are excluded from Git.
+From discovery, use **Design** to open the three-panel Puck editor and **Technical** for scenario decisions. Open the [sample studio](http://127.0.0.1:5173/demo#design) or [technical plan](http://127.0.0.1:5173/demo#technical) on the default development server. Use the plus icon for the component library, the eye for preview and the Layers button to select sections. Browser demo edits are temporary. Signed-in changes autosave. The current approval can be restored after edits.
 
-Leave the Supabase settings empty for the local prototype. The first database migration and the optional Workers AI adapter are included for development.
+With the development server running on 5173, `npm run check:catalogue` runs the template overflow check in Chrome.
 
-### Verification
+## Review, export and collaborate
+
+Open [Developer Handover](http://127.0.0.1:5173/demo#handover) to try the temporary storefront or [review a draft](http://127.0.0.1:5173/demo#review). For a saved project, select Handover in Discovery or either studio. Review the 37 sections and approve a version. Download its PDF or ZIP and edit a personal copy of its prompt. Sharing is optional.
+
+Use two separate browser profiles for a client and developer. Share a version with the developer's registered email. The developer can accept, ask BR, send requests and track work. Each later approval requires its own invitation. Revoking a version cannot recall downloaded files.
+
+## BR and its fallback
+
+Local classification and the question tree work immediately. BR Assisted and Let BR Decide also request a model review for new signed-in projects. With a local model, both saved projects and the temporary demo can request project-aware suggestions for Discovery, website text, design choices and technical planning. Guest requests use only submitted demo context. The existing private review route still requires sign-in. Suggestions remain provisional. Manual editing, saving and copying work offline from the model.
+
+For optional local inference on Windows, run the following PowerShell command from the project root. It verifies an existing model or downloads roughly 1.83 GB. The model stays out of Git.
+
+```powershell
+./scripts/local-model.ps1
+```
+
+This uses the [Qwen3 1.7B Q8 model](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) via node-llama-cpp on CPU. Alternatively set OLLAMA_MODEL in .env.local to the name of an installed model served at 127.0.0.1:11434 and restart. Without a model, guided questions and templates are available. The local server handles one inference at a time and limits prompt size. Review every generated suggestion and any extracted wording.
+
+For optional local screenshot analysis and image generation on Windows, review and run `./scripts/studio-models.ps1`. The switches `-VisionOnly` and `-ImageOnly` let you select one download. Model weights and machine-specific configuration stay local.
+
+The example images in public/storefront are ready for use. The preview refresh script also has a small input archive made from the same public screenshots and design. No private project exports are required.
+
+## Verify and preview
 
 ```sh
 npm run lint
 npm test
-npm run build
 npm run e2e
+npm run build
+npm run preview
 ```
 
-The browser tests use Google Chrome and an isolated in-memory database. The dashboard uses the supplied reference artwork in `BriefReady-Capsule/references/03-dashboard.png` for the project idea thumbnails.
+Playwright uses installed Chrome and starts a separate server with in-memory storage. BR_BROWSER can select another installed Chromium channel. Local preview includes the API through Vite. Opening dist directly provides no local API. Do not publish a local-only build.
 
-### Release plan
+## Optional hosted path
 
-| Part | Scope |
-| --- | --- |
-| 1 | Foundation, accounts, requirement discovery and editable drafts |
-| 2 | Visual Studio, Puck, templates, themes and design assets |
-| 3 | Advanced AI, 3D editing, design confirmation and technical planning |
-| 4 | Illustrated PDFs, asset packages, versioning, sharing and developer handover |
+1. Create a Supabase project and apply [the discovery migration](supabase/migrations/001_discovery.sql) followed by [private media storage](supabase/migrations/002_media.sql) and [release access and storage](supabase/migrations/003_handover.sql) in order, once. Configure email/password auth and your callback origin. Keep the service key out of the app. Use the public URL and publishable key in VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY **at build time**.
+2. Build and host dist as a single-page application on Pages. Bind the Worker configured in wrangler.jsonc to the same site's /api/assist path. Use the static frontend directory only to avoid a duplicate automatic Functions deployment. The handler is shared with the Functions entry point. The Worker requires AI and BR_LIMIT bindings plus SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and BR_MODEL set at runtime. Verify that the rate-limit namespace is unused in your account.
+3. Verify [model availability](https://developers.cloudflare.com/workers-ai/features/json-mode/) and [applicable usage costs](https://developers.cloudflare.com/workers-ai/platform/pricing/) for your actual account before selecting a structured-output model. No external model or account is preselected. The browser prompts before sending request data to Workers AI. The Worker checks the Supabase session, limits requests, and validates JSON and source matches.
+4. Run `npx wrangler deploy --dry-run` for a local package check. Repeat sign-in, data isolation, failure recovery, inference and mobile checks on an authorised staging URL before release. This workspace has no live cloud configuration.
 
-The homepage animation previews the complete workflow. This release ends at the editable discovery draft.
+## Credits
+
+The user-provided BriefReady references guide the UI. The dashboard thumbnail strip uses CSS windows onto reference 03, so its complete supplied mockup is included in the build. Replace it with standalone cleared thumbnail assets before public publication. React, Router, Zustand, Tailwind, shadcn-style Button, Radix, Lucide, Inter, Poppins, Zod, Supabase, Workers, node-llama-cpp, Puck, Konva, React PDF Renderer, html-to-image, JSZip and test dependencies are tracked in the npm lockfile. Codex assisted with planning, implementation and tests. The AI model file is downloaded separately and retains its upstream terms.

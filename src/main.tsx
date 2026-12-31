@@ -6,11 +6,21 @@ import './landing.css'
 import './workspace.css'
 import './discovery.css'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  Navigate,
+  useNavigate,
+  useParams,
+  useLocation,
+} from 'react-router-dom'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowRight, CloudOff } from 'lucide-react'
 import { Brand, Button } from './ui'
 import { Landing } from './landing'
+const Handover = lazy(() => import('./handover'))
 const Dashboard = lazy(() => import('./dashboard').then((m) => ({ default: m.Dashboard })))
 const Discovery = lazy(() => import('./workspace').then((m) => ({ default: m.Discovery })))
 import {
@@ -29,6 +39,7 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
   const [err, setErr] = useState(''),
     [busy, wait] = useState(false)
   const nav = useNavigate()
+  const state = useLocation().state
   return (
     <main className="auth">
       <div>
@@ -52,10 +63,10 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
                   String(data.get('email')).trim(),
                   String(data.get('password')),
                   String(data.get('name') || '').trim(),
-                  'Client',
+                  String(data.get('role') || 'Client'),
                 ),
               )
-              nav('/workspace')
+              nav(/^\/shared\/[\da-f-]{36}$/i.test(state?.from) ? state.from : '/workspace')
             } catch (e) {
               setErr((e as Error).message)
             } finally {
@@ -68,6 +79,13 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
               <label>
                 Full name
                 <input name="name" autoComplete="name" required maxLength={60} />
+              </label>
+              <label>
+                Workspace
+                <select name="role">
+                  <option value="Client">Client · Plan projects</option>
+                  <option value="Developer">Developer · Review requirements</option>
+                </select>
               </label>
             </>
           )}
@@ -104,7 +122,9 @@ function Auth({ signup, enter }: { signup: boolean; enter: (u: User) => Promise<
         )}
         <p>
           {signup ? 'Already registered?' : 'New here?'}{' '}
-          <Link to={signup ? '/login' : '/signup'}>{signup ? 'Log in' : 'Create an account'}</Link>
+          <Link state={state} to={signup ? '/login' : '/signup'}>
+            {signup ? 'Log in' : 'Create an account'}
+          </Link>
         </p>
       </div>
     </main>
@@ -194,6 +214,12 @@ function App() {
             ) : (
               login
             )
+          }
+        />
+        <Route
+          path="/shared/:id"
+          element={
+            user ? <Handover /> : <Navigate to="/login" replace state={{ from: location.pathname }} />
           }
         />
         <Route path="/projects/:id" element={user ? <ProjectView /> : login} />

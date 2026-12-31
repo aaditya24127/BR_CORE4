@@ -1,0 +1,893 @@
+{
+  "br-croissants": {
+    "title": "Croissants",
+    "url": "/stock/croissants.jpg",
+    "source": "https://www.flickr.com/photos/29155878@N03/22765051585",
+    "by": "Open Grid Scheduler / Grid Engine · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Croissants",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-breakfast": {
+    "title": "Breakfast",
+    "url": "/stock/breakfast.jpg",
+    "source": "https://www.flickr.com/photos/9561097@N08/19726149880",
+    "by": "CampusFrance · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Petit déjeuner français : croissants et confiture",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cheeseboard": {
+    "title": "Cheeseboard",
+    "url": "/stock/cheeseboard.jpg",
+    "source": "https://www.flickr.com/photos/63234672@N04/19757310168",
+    "by": "Mustang Joe · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Cheese, Wine and Bread.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-pastry": {
+    "title": "Pastry",
+    "url": "/stock/pastry.jpg",
+    "source": "https://www.flickr.com/photos/53018729@N00/19236165651",
+    "by": "ani! · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "chocolate bread",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cake": {
+    "title": "Cake",
+    "url": "/stock/cake.jpg",
+    "source": "https://www.flickr.com/photos/107939924@N07/24496930596",
+    "by": "Tom van Allen · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Delicious chocolate cake with cream",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-sprinkles": {
+    "title": "Sprinkles",
+    "url": "/stock/sprinkles.jpg",
+    "source": "https://www.flickr.com/photos/192850685@N07/51142324493",
+    "by": "Poppy Thomas Hill · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Pink Birthday Party Cake Sprinkles Background",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-raspberry": {
+    "title": "Raspberry",
+    "url": "/stock/raspberry.jpg",
+    "source": "https://www.flickr.com/photos/35034347371@N01/191496968",
+    "by": "roland · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Barb's Chocolate Raspberry Cake 15July06 - 1",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-diner": {
+    "title": "Diner",
+    "url": "/stock/diner.jpg",
+    "source": "https://www.flickr.com/photos/154882784@N02/35099435946",
+    "by": "menloparkplanning · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Magoo's Pizza Parlor: Santa Cruz Avenue - South Side, front (September 1968)",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-oven": {
+    "title": "Oven",
+    "url": "/stock/oven.jpg",
+    "source": "https://www.flickr.com/photos/91619724@N04/32161856490",
+    "by": "Wendelin Jacober · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Pizza Time",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-coffee": {
+    "title": "Coffee",
+    "url": "/stock/coffee.jpg",
+    "source": "https://www.flickr.com/photos/35034347371@N01/476322",
+    "by": "roland · CC0 1.0",
+    "tag": "Cafe",
+    "credit": "Another fine lunch at Nuba complete with great Turkish coffee",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-coastline": {
+    "title": "Coastline",
+    "url": "/stock/coastline.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/9435297222",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "Travel",
+    "credit": "Sumner Beach.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-surfboards": {
+    "title": "Surfboards",
+    "url": "/stock/surfboards.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/10958004634",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "Adventure",
+    "credit": "On the Beach at Waikiki",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-sunset": {
+    "title": "Sunset",
+    "url": "/stock/sunset.jpg",
+    "source": "https://www.flickr.com/photos/24046097@N00/6753666737",
+    "by": "romainguy · CC0 1.0",
+    "tag": "Travel",
+    "credit": "Marshall Beach Sunset",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-alps": {
+    "title": "Alps",
+    "url": "/stock/alps.jpg",
+    "source": "https://www.flickr.com/photos/71401718@N00/3136511912",
+    "by": "Wonderlane · CC0 1.0",
+    "tag": "Mountains",
+    "credit": "Chugach Range Mountains, Christmas Eve, viewed from the 4th floor Pioneer's Home, Anchorage, Alaska, USA",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-road": {
+    "title": "Road",
+    "url": "/stock/road.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/15179004889",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "Mountains",
+    "credit": "The mountains are waiting….NZ",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-marina": {
+    "title": "Marina",
+    "url": "/stock/marina.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/8114177896",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "City",
+    "credit": "City skyline with Skytower",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-harbour": {
+    "title": "Harbour",
+    "url": "/stock/harbour.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/8114179424",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "City",
+    "credit": "City skyline with Auckland NZ",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-skyline": {
+    "title": "Skyline",
+    "url": "/stock/skyline.jpg",
+    "source": "https://www.flickr.com/photos/29155878@N03/28732466075",
+    "by": "Open Grid Scheduler / Grid Engine · CC0 1.0",
+    "tag": "City",
+    "credit": "Toronto City Skyline",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-suite": {
+    "title": "Suite",
+    "url": "/stock/suite.jpg",
+    "source": "https://www.flickr.com/photos/29155878@N03/32259665218",
+    "by": "Open Grid Scheduler / Grid Engine · CC0 1.0",
+    "tag": "Hotel",
+    "credit": "Hotel Room",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-pool": {
+    "title": "Pool",
+    "url": "/stock/pool.jpg",
+    "source": "https://www.flickr.com/photos/31810462@N07/15533840433",
+    "by": "Carlos ZGZ · CC0 1.0",
+    "tag": "Hotel",
+    "credit": "Swimming pool in the Spree",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-diving": {
+    "title": "Diving",
+    "url": "/stock/diving.jpg",
+    "source": "https://www.flickr.com/photos/132795455@N08/18794504112",
+    "by": "Image Catalog · CC0 1.0",
+    "tag": "Sports",
+    "credit": "Crystal Clear Swimming Pool Water with Diving Board",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-lounge": {
+    "title": "Lounge",
+    "url": "/stock/lounge.jpg",
+    "source": "https://www.flickr.com/photos/163575319@N02/40130802953",
+    "by": "bcjreno · CC0 1.0",
+    "tag": "Interiors",
+    "credit": "Renovated Kitchen and Living Room Combination",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-apartment": {
+    "title": "Apartment",
+    "url": "/stock/apartment.jpg",
+    "source": "https://www.flickr.com/photos/36943025@N07/17199963905",
+    "by": "Lottie's pets & stuff · CC0 1.0",
+    "tag": "Interiors",
+    "credit": "Appartement tour: Veranda/living room (+ cat)",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-campus": {
+    "title": "Campus",
+    "url": "/stock/campus.jpg",
+    "source": "https://www.flickr.com/photos/71401718@N00/8664154921",
+    "by": "Wonderlane · CC0 1.0",
+    "tag": "Education",
+    "credit": "Paccar Hall, Business School, contemporary architecture, University of Washington, campus, Seattle, Washington, USA",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-headset": {
+    "title": "Headset",
+    "url": "/stock/headset.jpg",
+    "source": "https://www.flickr.com/photos/57866029@N00/52459692877",
+    "by": "Abdulla Al Muhairi · CC0 1.0",
+    "tag": "Electronics",
+    "credit": "Koss headphones",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-notebook": {
+    "title": "Notebook",
+    "url": "/stock/notebook.jpg",
+    "source": "https://www.flickr.com/photos/132795455@N08/17652700524",
+    "by": "Image Catalog · CC0 1.0",
+    "tag": "Workspace",
+    "credit": "Apple Laptop Computer with Headphones, Camera, and Open Notebook",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-loft": {
+    "title": "Loft",
+    "url": "/stock/loft.jpg",
+    "source": "https://www.flickr.com/photos/132795455@N08/18019403462",
+    "by": "Image Catalog · CC0 1.0",
+    "tag": "Interiors",
+    "credit": "Person Sitting at Office Desk in Warehouse by Pillar",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-clock": {
+    "title": "Clock",
+    "url": "/stock/clock.jpg",
+    "source": "https://www.flickr.com/photos/125167502@N02/43960846210",
+    "by": "markus spiske · CC0 1.0",
+    "tag": "Technology",
+    "credit": "Modern Styled Workstation Office Desk",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-basketball": {
+    "title": "Basketball",
+    "url": "/stock/basketball.jpg",
+    "source": "https://www.flickr.com/photos/88123769@N02/48384719922",
+    "by": "Bernard Spragg · CC0 1.0",
+    "tag": "Sports",
+    "credit": "Basketball at Rauora Park Christchurch.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-stadium": {
+    "title": "Stadium",
+    "url": "/stock/stadium.jpg",
+    "source": "https://www.flickr.com/photos/71401718@N00/5549571128",
+    "by": "Wonderlane · CC0 1.0",
+    "tag": "Sports",
+    "credit": "Looking out the lunch commons window, Microsoft corporate campus, basketball court, rows of trees, patio, grounds, Redmond, Washington, USA",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-seaside": {
+    "title": "Seaside",
+    "url": "/stock/seaside.jpg",
+    "source": "https://wordpress.org/photos/photo/22968137d6/",
+    "by": "Andy Rudorfer · CC0 1.0",
+    "tag": "Travel",
+    "credit": "A person sitting on a large rock near the water, playing an acoustic guitar.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-guitars": {
+    "title": "Guitars",
+    "url": "/stock/guitars.jpg",
+    "source": "https://wordpress.org/photos/photo/375678e0ba/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Music",
+    "credit": "Two electric guitars resting against a wall, with an amplifier in the background. The guitars have colorful, glossy finishes, and the amplifier has a grid-patterned front panel.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-monitors": {
+    "title": "Monitors",
+    "url": "/stock/monitors.jpg",
+    "source": "https://wordpress.org/photos/photo/9776a9aac6/",
+    "by": "Saurabh Mention · CC0 1.0",
+    "tag": "Gaming",
+    "credit": "The image shows a dimly lit workspace featuring a gaming computer setup. On the left, there’s a large, transparent computer case with glowing blue LED lights illuminating the interior components. To the right, a monitor displays a screen with a blurred background and the text &#8220;52 BARS,&#8221; set against a dark theme. In front of the monitor, a black mechanical keyboard and a colorful gaming mouse are visible. A small, round blue light source sits next to the monitor. The overall ambiance is cool and tech-oriented, suggesting a modern gaming environment.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-studio": {
+    "title": "Studio",
+    "url": "/stock/studio.jpg",
+    "source": "https://wordpress.org/photos/photo/1526833610/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Music",
+    "credit": "A modern music production studio featuring two keyboards on a desk, a computer monitor displaying a digital audio workstation, studio monitors on either side of the desk, and additional audio equipment in the background.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-trail": {
+    "title": "Trail",
+    "url": "/stock/trail.jpg",
+    "source": "https://wordpress.org/photos/photo/44469f61be/",
+    "by": "Uttkrista Chhetri · CC0 1.0",
+    "tag": "Fitness",
+    "credit": "Three people stand on a dirt path covered with dry leaves. Visible are bright green, brown, and white sneakers.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-rabbit": {
+    "title": "Rabbit",
+    "url": "/stock/rabbit.jpg",
+    "source": "https://wordpress.org/photos/photo/5056a673d7/",
+    "by": "Sadie-Michaela Harris · CC0 1.0",
+    "tag": "Wildlife",
+    "credit": "Cat walking over gravel towards the camera looking into the lens, mouth open tongue out.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-summit": {
+    "title": "Summit",
+    "url": "/stock/summit.jpg",
+    "source": "https://wordpress.org/photos/photo/6596a4b77f/",
+    "by": "Corinne Ulrich · CC0 1.0",
+    "tag": "Adventure",
+    "credit": "A high-altitude mountain valley looking down at a thick sea of white clouds nestled between peaks. The bright sun casts a lens flare over dry, grassy slopes in the foreground, with a narrow mountain road hugging the right ridge.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-library": {
+    "title": "Library",
+    "url": "/stock/library.jpg",
+    "source": "https://wordpress.org/photos/photo/8156a5925a/",
+    "by": "Michelle Frechette · CC0 1.0",
+    "tag": "Education",
+    "credit": "One of the stone lions outside the New York Public Library, with a perpendicular pride banner that says &#8220;Libraries are for Everyone&#8221; with the lion logo at the bottom of it.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-temple": {
+    "title": "Temple",
+    "url": "/stock/temple.jpg",
+    "source": "https://wordpress.org/photos/photo/46868a609a/",
+    "by": "Alina Kakshapati · CC0 1.0",
+    "tag": "Culture",
+    "credit": "The National Concert Hall with its orange-tiled roof and red pillars, surrounded by gardens and hedges.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-facade": {
+    "title": "Facade",
+    "url": "/stock/facade.jpg",
+    "source": "https://wordpress.org/photos/photo/19765e9620/",
+    "by": "goeyburner · CC0 1.0",
+    "tag": "Architecture",
+    "credit": "Silver metal panels of the Walt Disney Concert Hall in Los Angeles",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-conference": {
+    "title": "Conference",
+    "url": "/stock/conference.jpg",
+    "source": "https://wordpress.org/photos/photo/5176786995/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Events",
+    "credit": "An empty conference room with rows of chairs facing a stage area. There are five gray chairs and two small tables on the stage, with a podium and microphone to the right. A large blank screen is mounted on the wall behind the stage. The room has gray walls and a ceiling-mounted projector.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-filmmaker": {
+    "title": "Filmmaker",
+    "url": "/stock/filmmaker.jpg",
+    "source": "https://wordpress.org/photos/photo/299677c450/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Film",
+    "credit": "A person wearing a black shirt with &#8220;CREW&#8221; printed on it in purple stands near a microphone on a stand. The background is a blurred image of a speaker on stage and a few other people in a conference room setting.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-security": {
+    "title": "Security",
+    "url": "/stock/security.jpg",
+    "source": "https://wordpress.org/photos/photo/35367d57ac/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Technology",
+    "credit": "A security camera mounted on a wall above a yellow sign that reads &#8220;ZONA VIDEOVIGILADA,&#8221; indicating a surveillance area.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-camera": {
+    "title": "Camera",
+    "url": "/stock/camera.jpg",
+    "source": "https://wordpress.org/photos/photo/482679bd91/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Film",
+    "credit": "A white video camera on a tripod is positioned in an auditorium, with an audience sitting behind on tiered seating. The background is a wooden-paneled wall.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-joystick": {
+    "title": "Joystick",
+    "url": "/stock/joystick.jpg",
+    "source": "https://wordpress.org/photos/photo/15065be0e7/",
+    "by": "Nilo Velez · CC0 1.0",
+    "tag": "Gaming",
+    "credit": "Old black and red joystick type video game controller sitting on a table",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-wildlife": {
+    "title": "Wildlife",
+    "url": "/stock/wildlife.jpg",
+    "source": "https://wordpress.org/photos/photo/3406aa744d/",
+    "by": "Brandon Zhang · CC0 1.0",
+    "tag": "Nature",
+    "credit": "A Grey-capped Pgymy Woodpecker perches on a dark, mossy tree trunk in a rainy day. The background is dark and blurred, consisting of foliage and branches, and few tiny raindrops.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cars": {
+    "title": "Cars",
+    "url": "/stock/cars.jpg",
+    "source": "https://wordpress.org/photos/photo/9536b037d3/",
+    "by": "kevchin17 · CC0 1.0",
+    "tag": "Automotive",
+    "credit": "A collection of miniature die-cast sports cars in blue and silver colors displayed on a wooden table. The photograph captures the detailed designs, wheels, and finishes of the collectible toy vehicles from a low-angle perspective.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-vegetables": {
+    "title": "Vegetables",
+    "url": "/stock/vegetables.jpg",
+    "source": "https://wordpress.org/photos/photo/6856b0d134/",
+    "by": "genrodri04 · CC0 1.0",
+    "tag": "Food",
+    "credit": "Grilled white fish fillet served with roasted mixed vegetables, including cauliflower, zucchini, peppers, and potatoes, accompanied by a fresh green salad topped with melted cheese and grated Parmesan.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-brunch": {
+    "title": "Brunch",
+    "url": "/stock/brunch.jpg",
+    "source": "https://wordpress.org/photos/photo/4396b04da0/",
+    "by": "genrodri04 · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "A juicy beef steak covered in savory mushroom sauce, accompanied by tender steamed vegetables and creamy mashed potatoes for a satisfying meal.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-dinner": {
+    "title": "Dinner",
+    "url": "/stock/dinner.jpg",
+    "source": "https://wordpress.org/photos/photo/3056a3cf91/",
+    "by": "Umer Zaki · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Chicken Qorma served with fresh wheat roti",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-flowers": {
+    "title": "Flowers",
+    "url": "/stock/flowers.jpg",
+    "source": "https://wordpress.org/photos/photo/97265a75a2/",
+    "by": "Sharankrishna VP · CC0 1.0",
+    "tag": "Wedding",
+    "credit": "Wooden wedding gift with flowers and a card with names on it",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-wedding": {
+    "title": "Wedding",
+    "url": "/stock/wedding.jpg",
+    "source": "https://wordpress.org/photos/photo/7256540432/",
+    "by": "Sharankrishna VP · CC0 1.0",
+    "tag": "Wedding",
+    "credit": "Stage decorated for wedding including flowers, lights and a sofa. Photo taken in kondotty &#8211; Malappuram",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-power": {
+    "title": "Power",
+    "url": "/stock/power.jpg",
+    "source": "https://wordpress.org/photos/photo/7596a50fb4/",
+    "by": "Brandon Zhang · CC0 1.0",
+    "tag": "Industry",
+    "credit": "A striking sunset dominates this photograph, painting the sky with vibrant shades of orange and red. A large, bright sun hangs low on the horizon, casting a warm glow over the landscape. In the foreground, silhouetted against the colorful sky, stand several high-voltage power transmission towers and associated electrical lines.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-forest": {
+    "title": "Forest",
+    "url": "/stock/forest.jpg",
+    "source": "https://wordpress.org/photos/photo/6436b33dcc/",
+    "by": "CHiSA · CC0 1.0",
+    "tag": "Adventure",
+    "credit": "A narrow suspension footbridge crosses a river and leads into a lush green forest, with mist drifting over the mountainside beyond.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-woodland": {
+    "title": "Woodland",
+    "url": "/stock/woodland.jpg",
+    "source": "https://wordpress.org/photos/photo/976b33d921/",
+    "by": "CHiSA · CC0 1.0",
+    "tag": "Nature",
+    "credit": "A narrow footbridge with log-like railings crosses a shaded stream in a green forest. Fallen leaves line the edges of the walkway.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-dome": {
+    "title": "Dome",
+    "url": "/stock/dome.jpg",
+    "source": "https://wordpress.org/photos/photo/7556b22c58/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Architecture",
+    "credit": "An intricately decorated circular ceiling featuring ornamental reliefs, golden patterns, and a central skylight inside the Natural History Museum (Naturhistorisches Museum), Maria-Theresien-Platz, Vienna, Austria.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-skylight": {
+    "title": "Skylight",
+    "url": "/stock/skylight.jpg",
+    "source": "https://wordpress.org/photos/photo/336b2041ef/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Architecture",
+    "credit": "An ornate glass ceiling decorated with intricate floral patterns and geometric designs, surrounded by beautifully detailed historic interior architecture. Captured at the National Museum (Národní muzeum), Prague, Czech Republic.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cargo": {
+    "title": "Cargo",
+    "url": "/stock/cargo.jpg",
+    "source": "https://wordpress.org/photos/photo/31767eace9/",
+    "by": "Moses Cursor Ssebunya · CC0 1.0",
+    "tag": "Logistics",
+    "credit": "A row of colorful shipping containers sits on a dirt ground, with clouds and a partially visible building in the background.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-coins": {
+    "title": "Coins",
+    "url": "/stock/coins.jpg",
+    "source": "https://wordpress.org/photos/photo/9396a7988b/",
+    "by": "Tommaso_G. Scibilia · CC0 1.0",
+    "tag": "Finance",
+    "credit": "Italian coins: 5, 10, and 20 lire. Minted from 1946 to 2001 (20 lire, from 1957).",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-computer": {
+    "title": "Computer",
+    "url": "/stock/computer.jpg",
+    "source": "https://wordpress.org/photos/photo/59766469f8/",
+    "by": "yoshikawakazuhiro0405 · CC0 1.0",
+    "tag": "Technology",
+    "credit": "Raspberry PI Zero single board computer with connectors and integrated circuits visible",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-circuits": {
+    "title": "Circuits",
+    "url": "/stock/circuits.jpg",
+    "source": "https://wordpress.org/photos/photo/98654cf682/",
+    "by": "Ajith R N · CC0 1.0",
+    "tag": "Technology",
+    "credit": "A circuit board with a broken capacitor.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-sushi": {
+    "title": "Sushi",
+    "url": "/stock/sushi.jpg",
+    "source": "https://wordpress.org/photos/photo/1736b25577/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Fresh avocado sushi rolls served with soy sauce, wasabi and pickled ginger on a wooden board in Prague, Czechia.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-rolls": {
+    "title": "Rolls",
+    "url": "/stock/rolls.jpg",
+    "source": "https://wordpress.org/photos/photo/766b08ce94/",
+    "by": "genrodri04 · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "A fresh assortment of sushi rolls made with seasoned rice, seaweed, and delicious fillings, beautifully prepared and served in bite-sized pieces.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-resort": {
+    "title": "Resort",
+    "url": "/stock/resort.jpg",
+    "source": "https://wordpress.org/photos/photo/8316b1ef76/",
+    "by": "CHiSA · CC0 1.0",
+    "tag": "Hotel",
+    "credit": "A burger, pizza, pasta, and drinks on an outdoor table overlooking palm trees and the blue ocean beneath a clear sky.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-pasta": {
+    "title": "Pasta",
+    "url": "/stock/pasta.jpg",
+    "source": "https://wordpress.org/photos/photo/4086b19652/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Penne pasta is coated in a creamy white sauce with chicken pieces and seasoned with herbs and black pepper. The colorful plate and close-up view highlight the pasta and its smooth, rich sauce. ˛Photographed at Kozhikode, Kerala.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-airplane": {
+    "title": "Airplane",
+    "url": "/stock/airplane.jpg",
+    "source": "https://wordpress.org/photos/photo/9036afdc53/",
+    "by": "gvillalobos13 · CC0 1.0",
+    "tag": "Travel",
+    "credit": "A view from an airplane window shows a vast blue ocean and a forest . Small white clouds are scattered in below, while layers of blue and gray clouds stretch across the sky toward the horizon.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-flight": {
+    "title": "Flight",
+    "url": "/stock/flight.jpg",
+    "source": "https://wordpress.org/photos/photo/996af53275/",
+    "by": "Fabiana Aguilar Coto · CC0 1.0",
+    "tag": "Travel",
+    "credit": "An airplane glides through the evening sky, silhouetted against a vibrant backdrop of clouds and a sunset.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-motorcycle": {
+    "title": "Motorcycle",
+    "url": "/stock/motorcycle.jpg",
+    "source": "https://wordpress.org/photos/photo/8186b224eb/",
+    "by": "Rashed Hossain · CC0 1.0",
+    "tag": "Automotive",
+    "credit": "An old red Honda step-through motorcycle parked beside bright yellow LPG gas cylinders, with a black protective cover draped over the rear section, showing weathered bodywork, exposed engine components, and spoked wheels.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-valley": {
+    "title": "Valley",
+    "url": "/stock/valley.jpg",
+    "source": "https://wordpress.org/photos/photo/3086ad0651/",
+    "by": "ashimkarki · CC0 1.0",
+    "tag": "Travel",
+    "credit": "A wide point-of-view perspective from behind motorcycle handlebars, looking out over a steep gravel ledge down a massive, tree-lined mountain valley with a rushing stream flowing through the canyon bottom under a partly cloudy sky.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cupcakes": {
+    "title": "Cupcakes",
+    "url": "/stock/cupcakes.jpg",
+    "source": "https://wordpress.org/photos/photo/1576239301/",
+    "by": "mdburnette · CC0 1.0",
+    "tag": "Bakery",
+    "credit": "Fancy cupcakes",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-garden": {
+    "title": "Garden",
+    "url": "/stock/garden.jpg",
+    "source": "https://wordpress.org/photos/photo/1376b2f8cc/",
+    "by": "Md. Meahadi Hasan · CC0 1.0",
+    "tag": "Agriculture",
+    "credit": "Rows of bonsai and other small trees growing in black pots arranged on slatted stands in a sunny rooftop garden, with dense green trees beyond the concrete parapet.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-platter": {
+    "title": "Platter",
+    "url": "/stock/platter.jpg",
+    "source": "https://wordpress.org/photos/photo/3376b19588/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "A delicious assortment of grilled kebabs, paneer, and other tandoori dishes served with flatbread and chutneys on a wooden platter. The meal is served at Ramanattukara in Kozhikode, Kerala.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-remote": {
+    "title": "Remote",
+    "url": "/stock/remote.jpg",
+    "source": "https://wordpress.org/photos/photo/4746b1eeef/",
+    "by": "CHiSA · CC0 1.0",
+    "tag": "Workspace",
+    "credit": "An open laptop sits on a wooden table on a seaside terrace with a large patio umbrella, overlooking palm trees and the ocean under a clear blue sky.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-hardware": {
+    "title": "Hardware",
+    "url": "/stock/hardware.jpg",
+    "source": "https://wordpress.org/photos/photo/8806a6146f/",
+    "by": "dumanag · CC0 1.0",
+    "tag": "Technology",
+    "credit": "Two SODIMM RAM modules installed on a laptop motherboard with nearby cooling components.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-towers": {
+    "title": "Towers",
+    "url": "/stock/towers.jpg",
+    "source": "https://wordpress.org/photos/photo/1866a70aeb/",
+    "by": "Joel Peralta · CC0 1.0",
+    "tag": "Business",
+    "credit": "View of modern glass skyscrapers with the Hudson River in the background. Tall office towers line a busy avenue, while the river and distant cityscape stretch across the horizon under a hazy sky",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-offices": {
+    "title": "Offices",
+    "url": "/stock/offices.jpg",
+    "source": "https://wordpress.org/photos/photo/8766a7044c/",
+    "by": "Joel Peralta · CC0 1.0",
+    "tag": "Business",
+    "credit": "A panoramic view of a large city skyline with tall modern skyscrapers overlooking a sprawling green urban park under a clear evening sky",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-retreat": {
+    "title": "Retreat",
+    "url": "/stock/retreat.jpg",
+    "source": "https://wordpress.org/photos/photo/1286afdcdf/",
+    "by": "KevinMena · CC0 1.0",
+    "tag": "Hotel",
+    "credit": "Aerial view of a recreational and resort complex surrounded by a thick tropical forest, highlighting blue swimming pools, a large conical red-tiled roof, and a green soccer field.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-penguin": {
+    "title": "Penguin",
+    "url": "/stock/penguin.jpg",
+    "source": "https://wordpress.org/photos/photo/976afbb45e/",
+    "by": "Monica Vargas · CC0 1.0",
+    "tag": "Wildlife",
+    "credit": "A Humboldt penguin swimming underwater in a clear pool, with sunlight reflecting on the water&#8217;s surface at La Aurora Zoo in Guatemala.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-grill": {
+    "title": "Grill",
+    "url": "/stock/grill.jpg",
+    "source": "https://wordpress.org/photos/photo/6666b0070d/",
+    "by": "jdaraya · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Grilled steak topped with crispy onion rings, served with mashed potatoes and a cold drink on a restaurant table.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-lobby": {
+    "title": "Lobby",
+    "url": "/stock/lobby.jpg",
+    "source": "https://wordpress.org/photos/photo/8276af48d0/",
+    "by": "Dilip Modhavadiya · CC0 1.0",
+    "tag": "Interiors",
+    "credit": "A spacious reception area features a modern, minimalist front desk made of light-colored stone.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-jewelry": {
+    "title": "Jewelry",
+    "url": "/stock/jewelry.jpg",
+    "source": "https://wordpress.org/photos/photo/5076a2421a/",
+    "by": "appealdahal · CC0 1.0",
+    "tag": "Fashion",
+    "credit": "Stack of red glass bangles with gold and silver rhinestones, traditional Nepali jewelry.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-audio": {
+    "title": "Audio",
+    "url": "/stock/audio.jpg",
+    "source": "https://wordpress.org/photos/photo/5286a7320c/",
+    "by": "Iyundhu Kennedy · CC0 1.0",
+    "tag": "Music",
+    "credit": "A hand holding headphones with a sky blue background",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-headphones": {
+    "title": "Headphones",
+    "url": "/stock/headphones.jpg",
+    "source": "https://wordpress.org/photos/photo/4656879089/",
+    "by": "Topher · CC0 1.0",
+    "tag": "Electronics",
+    "credit": "Closeup of headphones on a desk, the background blurry.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-textile": {
+    "title": "Textile",
+    "url": "/stock/textile.jpg",
+    "source": "https://wordpress.org/photos/photo/5106aad228/",
+    "by": "Roy Tanck · CC0 1.0",
+    "tag": "Fashion",
+    "credit": "Close-up of bright red incense sticks drying in the factory courtyard.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-craft": {
+    "title": "Craft",
+    "url": "/stock/craft.jpg",
+    "source": "https://wordpress.org/photos/photo/2736aad224/",
+    "by": "Roy Tanck · CC0 1.0",
+    "tag": "Design",
+    "credit": "Close-up of bundles of thin sticks of bamboo before they are coated with incense. Taken at an incense stick factory in Vietnam.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-park": {
+    "title": "Park",
+    "url": "/stock/park.jpg",
+    "source": "https://wordpress.org/photos/photo/5866b334c2/",
+    "by": "Rabin Bhandari · CC0 1.0",
+    "tag": "Nature",
+    "credit": "The green bushes of plants with branches without leaves, photo taken at Azumayama Park",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-court": {
+    "title": "Court",
+    "url": "/stock/court.jpg",
+    "source": "https://wordpress.org/photos/photo/50568af86a/",
+    "by": "Bigul Malayi · CC0 1.0",
+    "tag": "Legal",
+    "credit": "The Pioneer Courthouse in Portland, Oregon, a historic federal building with a distinctive dome and classical architecture.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-law": {
+    "title": "Law",
+    "url": "/stock/law.jpg",
+    "source": "https://wordpress.org/photos/photo/80965c24ab/",
+    "by": "Aaron Jorbin · CC0 1.0",
+    "tag": "Legal",
+    "credit": "Front steps and sign for the Thurgood Marshall United States Courthouse",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-pizza": {
+    "title": "Pizza",
+    "url": "/stock/pizza.jpg",
+    "source": "https://wordpress.org/photos/photo/7676b0fdcb/",
+    "by": "Bikram · CC0 1.0",
+    "tag": "Restaurant",
+    "credit": "Pizza topped with melted cheese, chicken, mushrooms, bell peppers, olives, corn, and jalapeños.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-sharing": {
+    "title": "Sharing",
+    "url": "/stock/sharing.jpg",
+    "source": "https://wordpress.org/photos/photo/416a11c7f0/",
+    "by": "Bibek KC · CC0 1.0",
+    "tag": "Community",
+    "credit": "Mehendi – preparation for a Nepalese wedding.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-reception": {
+    "title": "Reception",
+    "url": "/stock/reception.jpg",
+    "source": "https://wordpress.org/photos/photo/256693d10a/",
+    "by": "pingjarupat · CC0 1.0",
+    "tag": "Wedding",
+    "credit": "Wedding Reception, Bangkok Thailand",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-fabric": {
+    "title": "Fabric",
+    "url": "/stock/fabric.jpg",
+    "source": "https://wordpress.org/photos/photo/2526b228c9/",
+    "by": "Rashed Hossain · CC0 1.0",
+    "tag": "Fashion",
+    "credit": "A close-up photograph of a roadside clothing stall displaying neatly stacked folded fabrics in various colors, patterns, and textures, including checks, stripes, plaids, and solid shades, with several folded men&#8217;s formal shirts arranged along the bottom of the display.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-skateboard": {
+    "title": "Skateboard",
+    "url": "/stock/skateboard.jpg",
+    "source": "https://wordpress.org/photos/photo/1156abdb1b/",
+    "by": "Julio Cesar Godinez · CC0 1.0",
+    "tag": "Sports",
+    "credit": "A person wearing a white t-shirt, dark pants, and a hat skateboarding on a paved plaza, captured mid-motion near park benches and green foliage.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-telescope": {
+    "title": "Telescope",
+    "url": "/stock/telescope.jpg",
+    "source": "https://wordpress.org/photos/photo/291624f074/",
+    "by": "Jennifer Bourn · CC0 1.0",
+    "tag": "Science",
+    "credit": "Viewing telescope in the mountains",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-shore": {
+    "title": "Shore",
+    "url": "/stock/shore.jpg",
+    "source": "https://wordpress.org/photos/photo/1206b1af3c/",
+    "by": "Santu Chakraborty · CC0 1.0",
+    "tag": "Photography",
+    "credit": "A woman forcefully holding a child&#8217;s arm while watching the sunset at the beach.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-cat": {
+    "title": "Cat",
+    "url": "/stock/cat.jpg",
+    "source": "https://wordpress.org/photos/photo/1676ae9764/",
+    "by": "vanessartavia · CC0 1.0",
+    "tag": "Wildlife",
+    "credit": "Close-up profile of a black cat gazing left with one golden eye and bright whiskers, against soft green foliage; its calm, alert expression feels watchful.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-red-apples": {
+    "title": "Fresh red apples",
+    "url": "/stock/red-apples.jpg",
+    "source": "https://wordpress.org/photos/photo/8926ad7bcd/",
+    "by": "Roberto Mora · CC0 1.0",
+    "tag": "Fruit",
+    "credit": "A pile of fresh red apples with smooth, shiny skin.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-orchard": {
+    "title": "Basket of apples",
+    "url": "/stock/orchard.jpg",
+    "source": "https://wordpress.org/photos/photo/766ab74a27/",
+    "by": "Topher · CC0 1.0",
+    "tag": "Fruit",
+    "credit": "Closeup of a basket of apples.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "br-fruit-market": {
+    "title": "Fruit market",
+    "url": "/stock/fruit-market.jpg",
+    "source": "https://wordpress.org/photos/photo/2816b30cfb/",
+    "by": "Rashed Hossain · CC0 1.0",
+    "tag": "Fruit",
+    "credit": "A pile of oranges and red and green apples displayed in a store.",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+}
