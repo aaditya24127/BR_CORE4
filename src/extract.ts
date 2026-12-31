@@ -1,12 +1,12 @@
 import { item, type Item } from './model'
 import type { Kind } from './scope'
 
+const pageCount =
+  /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|single|multi)[- ]pages?\b/i
+const website =
+  /\b(?:(?:e[- ]?commerce|portfolio|business|hospital|school|event|restaurant|travel|hotel|wwe) )?(?:web ?site|site)\b/i
 const terms: [string, RegExp, boolean?][] = [
-  [
-    'Website',
-    /\b(?:(?:e[- ]?commerce|portfolio|business|hospital|school|event|restaurant|travel|hotel|wwe) )?(?:web ?site|site)\b/i,
-    true,
-  ],
+  ['Website', website, true],
   ['Online store', /\b(?:online store|online shop|e-?commerce|marketplace)\b/i, true],
   [
     'Application',
@@ -19,7 +19,7 @@ const terms: [string, RegExp, boolean?][] = [
   ],
   ['Home page', /\bhome ?page\b/i, true],
   ['About page', /\babout (?:us|page)\b/i, true],
-  ['Contact form', /\b(?:contact (?:page with a )?form|lead capture form)\b/i, true],
+  ['Contact form', /\b(?:contact (?:page with a )?form|lead capture form|form(?! submission))\b/i, true],
   ['Contact page', /\bcontact page\b/i, true],
   ['Products', /\bproducts?\/services?|product (?:catalog(?:ue)?|listings?|pages?|grid)\b/i, true],
   [
@@ -43,7 +43,7 @@ const terms: [string, RegExp, boolean?][] = [
   ['Search', /\b(?:product |site |full[- ]text )?search(?: bar)?\b/i, true],
   ['Match cards', /\bmatch cards?\b/i, true],
   ['Roster', /\b(?:wrestler )?roster\b/i, true],
-  ['Page count', /\b(?:\d+|one|two|three|four|five|six|single|multi)[- ]pages?\b/i],
+  ['Page count', pageCount],
   ['Landing page', /\blanding pages?\b/i, true],
   ['Pricing page', /\bpricing page\b/i, true],
   ['Services page', /\bservices? page\b/i, true],
@@ -250,14 +250,26 @@ function ownerOf(actor: string) {
 const person =
   /^(?:(?:the|our|your|my) )?(?:(?:[\w-]+ )?(?:team|client|developers?|designers?|agency|owner|vendor|manager)|we|you|i)$/i
 const splits =
-  /(?:[;\n]+|(?<!\b(?:Mr|Ms|Dr|Rs|vs|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.)(?<=[.!?])\s+|(?:,\s*|\s+(?:and |but |while |then )+)(?=(?:the |our |my |your )?(?:(?:[a-z-]+ ){0,2}(?:will |shall |must |is responsible |are responsible |owns? |handles? |provides? |suppl(?:y|ies) |manages? |reviews? |approves? |deploys? )|budget\b|deadline\b|launch\b|go live\b|features:|deliverables:|constraints:|responsibilities:|maybe\b|optional\b|no\b|without\b)))/i
+  /(?:[;\n]+|(?<!\b(?:Mr|Ms|Dr|Rs|vs|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.)(?<=[.!?])\s+|(?:,\s*|\s+(?:and |but |while |then )+)(?=(?:the |our |my |your )?(?:(?:[a-z-]+ ){1,2}(?:will |shall |must |is responsible |are responsible |owns? |handles? |provides? |suppl(?:y|ies) |manages? |reviews? |approves? |deploys? )|budget\b|deadline\b|launch\b|go live\b|features:|deliverables:|constraints:|responsibilities:|pages:|done when\b|acceptance criteria:|definition of done:|maybe\b|optional\b|no\b|without\b)))/i
 const taskPrefix =
   /^(?:please\s+)?(?:we (?:need|want|require)|i (?:need|want)|it (?:must|should) include|include|add|deliver|create|build|provide|implement|support)\s+/i
+
+// Match the client's condition, without turning the example inside it into extra deliverables.
+const completion =
+  /^(?:(?:definition of (?:done|completion)|acceptance (?:criteria|test|conditions?)|completion criteria|sign[- ]off criteria|done means)\s*(?:is\b|[:=–—-])?\s*|(?:(?:the |this )?(?:project|website|site|work|app|build|it) (?:is |will be |is considered |will be considered )?)?(?:done|complete|finished|accepted|ready for sign[- ]off)\s+(?:when|once|if)\s+|(?:we|i|the client)(?: will|['’]ll)? (?:accept(?: the (?:site|project)| it)?|sign off) (?:when|once|if)\s+)/i
+const interaction =
+  /\b(?:when|after|upon|on)\s+[^.!?;]{1,120}?,\s*(?:please )?(?:send|email|notify|redirect|display|show|save|trigger|create|open|confirm|forward|generate|record|allow|update|[^.!?;]{1,65}?\s+(?:receives?|gets?|sees?|is notified|is redirected))\b/i
+const behaviour =
+  /\b(?:forms?(?: submissions?)?|submissions?|bookings?|orders?|checkout|payments?|sign[- ]?ups?|registrations?|system|website|site|app|platform|button|it)\s+(?:(?:must|should|shall|will|needs? to|that|which)\s+)?(?:automatically\s+)?(?:send|email|notif(?:y|ies)|redirect|display|show|save|trigger|create|open|validate|confirm|take|forward|generate|record|allow|enable|prevent|block|update|return|download|upload|accept|reject|require|support|process|calculate|store)(?:s|es)?\b/i
+const userAction =
+  /\b(?:users?|visitors?|customers?|admins?|members?|patients?|buyers?)\s+(?:must|should|shall|can|need to|will be able to)\s+(?:be able to\s+)?\w+/i
+
 export function extractRequest(request: string) {
   const items: Item[] = []
   const negated = new Set<string>()
   const seen = new Set<string>()
   let heading: Kind | undefined
+  let list: 'pages' | 'acceptance' | undefined
   function add(
     title: string,
     kind: Kind,
@@ -299,6 +311,67 @@ export function extractRequest(request: string) {
     previous = raw.trim()
     let part = clean(raw)
     if (!part) continue
+    const bullet = /^\s*[-•*]/.test(raw)
+    if (!bullet) list = undefined
+    const done = completion.exec(part.replace(/\b(when|once|if):/i, '$1 '))
+    if (done || list === 'acceptance') {
+      heading = undefined
+      const condition = part.slice(done?.[0].length || 0).trim()
+      if (!condition) {
+        list = 'acceptance'
+        continue
+      }
+      const pending =
+        vague.test(condition) ||
+        raw.trim().endsWith('?') ||
+        /^(?:unknown|not (?:yet )?(?:defined|decided)|to be (?:confirmed|decided)|unspecified|later)$/i.test(
+          condition,
+        )
+      add(
+        'Definition of completion',
+        'Constraints',
+        condition,
+        pending,
+        undefined,
+        'Confirm the acceptance criteria.',
+      )
+      continue
+    }
+    // Page names can be arbitrary. Only interpret a list as pages when it is labelled as such.
+    const pageList =
+      /\bpages\s*(?::|include\b|are\b|[–—-]|\()\s*|\b(?:with|include|including|needs?) (?:the )?(?:following )?pages\s+(?!(?:and|with|for|to|by)\b)/i.exec(
+        part,
+      )
+    if (/\bpages:$/i.test(raw.trim())) {
+      list = 'pages'
+      heading = undefined
+      if (!pageCount.test(part)) part = part.replace(/\b(?:required |following )?pages$/i, '').trim()
+      if (!part) continue
+    }
+    if (pageList || (bullet && list === 'pages')) {
+      const names = pageList ? part.slice(pageList.index + pageList[0].length) : part
+      const [pageNames, tail] = names.split(
+        /\)\s*,?\s*|(?:,\s*(?:and )?|\s+(?:with|and) )(?:a |an )?(?=(?:contact |enquiry |inquiry |registration |booking )?form\b)/i,
+      )
+      const entries = pageNames.split(/,\s*(?:and\s+)?|\s+(?:and|&|\+)\s+/i)
+      const prefix = pageList ? part.slice(0, pageList.index).trim() : ''
+      const scope =
+        /\b(?:maybe|possibly|optional|might|perhaps|or)\b/i.test(prefix) || raw.trim().endsWith('?')
+      for (const entry of entries) {
+        const name = clean(entry)
+        if (!name) continue
+        const pending = scope || vague.test(name) || /^(?:unknown|not sure|to be confirmed)$/i.test(name)
+        if (negative.test(name)) add('Exclusion', 'Constraints', name, pending)
+        else add('Required page', 'Deliverables', name, pending)
+      }
+      heading = undefined
+      const lead =
+        pageList && pageCount.test(part.slice(0, pageList.index + 5))
+          ? part.slice(0, pageList.index + 5)
+          : prefix
+      part = (lead + (tail ? ' with ' + tail : '')).trim()
+      if (!part || /^(?:required|following)$/i.test(part)) continue
+    }
     const header = /^(?:\d+[.)]\s*)?([a-z ]{3,23})\s*:\s*/i.exec(
       part + (raw.trim().endsWith(':') ? ':' : ''),
     )
@@ -316,7 +389,8 @@ export function extractRequest(request: string) {
     )
       heading = undefined
     const uncertain = vague.test(part) || raw.trim().endsWith('?')
-    const isList = heading && ['Features', 'Deliverables', 'Constraints'].includes(heading)
+    const flow = interaction.exec(part) || behaviour.exec(part) || userAction.exec(part)
+    const isList = !flow && heading && ['Features', 'Deliverables', 'Constraints'].includes(heading)
     const when = [...part.matchAll(datePattern)].filter(
       (m) =>
         /\d|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next |end of |weeks?|months?|days?/i.test(
@@ -409,6 +483,7 @@ export function extractRequest(request: string) {
     // An obligation includes both the actor and their own words. Names stay unassigned to a side.
     let assigned = false
     for (const m of part.matchAll(responsibility)) {
+      if (flow && m.index >= flow.index) continue
       const actor = m[1].replace(/^(?:and|while|but|then)\s+/i, '')
       const body = m[0].slice(m[1].length)
       const known = person.test(actor)
@@ -524,6 +599,26 @@ export function extractRequest(request: string) {
       )
     )
       add('Constraint', 'Constraints', part, uncertain)
+    if (flow && !assigned) {
+      const lead = part.slice(0, flow.index)
+      const embedded =
+        /\b(?:with|include|including|add|and)\s+(?=(?:a |an |the )?(?:(?:contact|registration|booking|successful|online|enquiry) )?$)/i.exec(
+          lead,
+        )
+      const phrase = embedded ? part.slice(embedded.index + embedded[0].length) : part
+      const excluded = negative.test(phrase) || (embedded && negative.test(lead))
+      const site = website.exec(phrase)
+      if (site && !excluded && !items.some((i) => i.title === 'Website'))
+        add('Website', 'Deliverables', site[0], uncertain)
+      add(
+        excluded ? 'Exclusion' : 'Feature behaviour',
+        excluded ? 'Constraints' : 'Features',
+        phrase,
+        uncertain,
+      )
+      if (!embedded) continue
+      part = part.slice(0, embedded.index).trim()
+    }
     const matches: { title: string; kind: Kind; start: number; end: number; quote: string }[] = []
     for (const [label, pattern, work] of terms) {
       for (const m of part.matchAll(new RegExp(pattern.source, 'gi'))) {
@@ -647,11 +742,23 @@ export function extractRequest(request: string) {
       }
     }
   }
+  // One launch decision even if the request proposes several dates. Keep the
+  // competing targets visible and never promote an alternative automatically.
+  const launches = items.filter((i) => i.title === 'Timeline')
+  if (launches.length > 1) {
+    const first = launches[0]
+    const candidates = launches.map((i) => '“' + i.quote + '”').join(', ')
+    first.status = 'Unclear'
+    first.approval = 'Open'
+    first.detail = 'Conflicting launch targets: ' + candidates.slice(0, 1900)
+    first.question =
+      'Which launch date should we use' + (candidates.length < 440 ? ' (' + candidates + ')' : '') + '?'
+    for (const extra of launches.slice(1)) items.splice(items.indexOf(extra), 1)
+  }
   for (const i of items) {
     if (
       (negated.has(i.title) && items.some((a) => a.title === i.title && a.kind !== 'Constraints')) ||
-      (['Budget', 'Timeline'].includes(i.title) &&
-        items.some((a) => a.title === i.title && a.quote !== i.quote))
+      (i.title === 'Budget' && items.some((a) => a.title === i.title && a.quote !== i.quote))
     ) {
       i.status = 'Unclear'
       i.approval = 'Open'

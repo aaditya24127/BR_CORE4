@@ -118,14 +118,23 @@ export function item(title: string, partial: Partial<Item> = {}): Item {
 export const unresolved = (p: Project) => p.items.filter((i) => i.status !== 'Confirmed')
 export const questions = (p: Project) =>
   unresolved(p)
-    .filter((i) => i.question)
-    .sort((a, b) => priorities.indexOf(a.priority) - priorities.indexOf(b.priority))
+    .filter((i) => i.question && i.approval !== 'Rejected')
+    .sort(
+      (a, b) =>
+        priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
+        Number(b.status === 'Unclear') - Number(a.status === 'Unclear'),
+    )
 export const readiness = (p: Project) =>
   p.items.length ? Math.round(100 * (1 - unresolved(p).length / p.items.length)) : 0
-export const questionList = (p: Project) =>
-  questions(p)
-    .map((q, n) => n + 1 + '. [' + q.priority + '] ' + q.question)
-    .join('\n')
+export const clientQuestionLimit = 7
+export const clientQuestions = (p: Project) => {
+  const all = questions(p)
+  const active = all.filter((q) => !q.skipped)
+  // Skipped decisions remain available to send to the client after Skip All.
+  return (active.length ? active : all).slice(0, clientQuestionLimit)
+}
+export const questionList = (p: Project, list = questions(p)) =>
+  list.map((q, n) => n + 1 + '. [' + q.priority + '] ' + q.question).join('\n')
 function scopeEntry(i: Item) {
   const detail = i.answer || i.detail
   const redundant =

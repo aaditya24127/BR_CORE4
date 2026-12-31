@@ -10,6 +10,16 @@ export const scopeKinds = [
 export const kinds = [...scopeKinds, 'Context'] as const
 export type Kind = (typeof kinds)[number]
 
+export function isPage(i: Item) {
+  return (
+    kindOf(i) === 'Deliverables' &&
+    (/^(?:required pages?|.* page)$/i.test(i.title) ||
+      /^(?:home|about(?: us)?|services|contact|pricing|portfolio|products|blog|faqs?|.+ page)$/i.test(
+        i.detail,
+      ))
+  )
+}
+
 // Existing projects have no kind. Keep their recorded wording and approvals intact.
 export function kindOf(i: Item): Kind {
   if (i.kind) return i.kind
@@ -26,13 +36,17 @@ export function kindOf(i: Item): Kind {
     return 'Constraints'
   if (
     i.id === 'sections' ||
+    i.id === 'pages' ||
+    i.id === 'page-names' ||
     /^(website|online store|application|sections|home page|about page|contact page|deliverables?)$/i.test(
       i.title,
     )
   )
     return 'Deliverables'
   if (
-    /^(account|payments|fan|tickets|ticket-type|slots|delivery|doctors|contact)$/.test(i.id) ||
+    /^(account|payments|fan|tickets|ticket-type|slots|delivery|doctors|contact|features|behaviour)$/.test(
+      i.id,
+    ) ||
     /^(feature|login|products|contact form|bookings|ticketing|online payments|gallery|checkout|blog|shopping cart|search|administration|match cards|roster|order tracking|doctor profiles|user progress|certificates)/i.test(
       i.title,
     )
@@ -79,9 +93,9 @@ export function taskTitles(i: Item): string[] {
     return []
   if (kind === 'Dates')
     return [/^event date$/i.test(i.title) ? '' : i.title + ' — ' + value].filter(Boolean)
-  if (kind === 'Responsibilities' && i.id === 'content') return ['Content and branding — ' + value]
+  if (kind === 'Responsibilities' && i.id === 'content') return ['Content responsibility — ' + value]
   if (kind === 'Constraints') return [i.title + ' — ' + value]
-  if (i.id === 'sections' && i.multi)
+  if ((i.id === 'sections' || i.id === 'features' || i.id === 'behaviour') && i.multi)
     return value
       .split(/,\s*/)
       .map((s) => s.trim())

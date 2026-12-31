@@ -41,6 +41,8 @@ import {
   groups,
   priorities,
   questions,
+  clientQuestions,
+  clientQuestionLimit,
   modes,
   readiness,
   brief,
@@ -292,6 +294,7 @@ export function Discovery({ project }: { project?: Project }) {
       ? questions(p).find((i) => i.id.startsWith('sale-') && !i.skipped)
       : undefined
   const [filter, filterBy] = useState<Kind | 'All'>('All')
+  const [answered, setAnswered] = useState(0)
   const [returnTo, goBack] = useState('')
   function manageChecklist() {
     goBack(dialog)
@@ -326,13 +329,14 @@ export function Discovery({ project }: { project?: Project }) {
   function update(i: Item) {
     save({ ...p, items: p.items.map((a) => (a.id === i.id ? i : a)) })
   }
-  function question(q: Item) {
+  function question(q: Item, progress = 0) {
+    setAnswered(progress)
     edit(q)
     set('Answer')
   }
   function next(updated: Project, id: string) {
     const rest = questions(updated).filter((q) => !q.skipped && q.id !== id)
-    if (rest.length) question(rest[0])
+    if (rest.length && answered + 1 < clientQuestionLimit) question(rest[0], answered + 1)
     else set('Draft brief')
   }
   function editRow(i: Item) {
@@ -347,10 +351,7 @@ export function Discovery({ project }: { project?: Project }) {
     setTask(id)
     openText('Deliverable', text)
   }
-  const top = qs
-    .slice()
-    .sort((a, b) => Number(a.skipped) - Number(b.skipped))
-    .slice(0, 3)
+  const top = clientQuestions(p)
   function addFollowup() {
     if (!note.trim()) return
     const added = item('Client follow-up', {
@@ -654,15 +655,23 @@ export function Discovery({ project }: { project?: Project }) {
                 subtitle={open.length + ' to answer · ' + (qs.length - open.length) + ' skipped'}
                 icon={<MessageSquare />}
               />
-              {top.map((q, i) => (
-                <button key={q.id} className="question" onClick={() => question(q)}>
-                  <span>{i + 1}</span>
-                  <div>
-                    <b>{q.title}</b>
-                    <p>{q.question}</p>
-                  </div>
-                </button>
-              ))}
+              {top.length > 0 && (
+                <div className="client-questions">
+                  <b>{top.length} for the client</b>
+                  <CopyAction value={questionList(p, top)} label="Copy questions" />
+                </div>
+              )}
+              <div className="priority-list">
+                {top.map((q, i) => (
+                  <button key={q.id} className="question" onClick={() => question(q)}>
+                    <span>{i + 1}</span>
+                    <div>
+                      <b>{q.title}</b>
+                      <p>{q.question}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
               <div className="row between question-nav">
                 <button className="link" onClick={() => set('Questions')}>
                   View all ({qs.length})
@@ -787,8 +796,11 @@ export function Discovery({ project }: { project?: Project }) {
         >
           {dialog === 'Questions' && (
             <>
-              <div className="row between">
-                <CopyAction value={questionList(p)} label="Copy questions" />
+              <div className="row between" style={{ flexWrap: 'wrap' }}>
+                <CopyAction value={questionList(p, top)} label="Copy questions" />
+                {qs.length > top.length && (
+                  <CopyAction value={questionList(p)} label={'Copy all (' + qs.length + ')'} />
+                )}
                 <button
                   className="link"
                   onClick={() => {
@@ -799,18 +811,22 @@ export function Discovery({ project }: { project?: Project }) {
                   Skip All
                 </button>
               </div>
-              {qs.map((q) => (
-                <div key={q.id} className="row between">
-                  <button className="text-left" onClick={() => question(q)}>
-                    <small>
-                      {q.priority}
-                      {q.skipped ? ' · Skipped' : ''}
-                    </small>
-                    <p>{q.question}</p>
-                  </button>
-                  <button className="icon" aria-label={'Edit ' + q.title} onClick={() => editRow(q)}>
-                    <Pencil />
-                  </button>
+              {[...top, ...qs.filter((q) => !top.includes(q))].map((q, index) => (
+                <div key={q.id}>
+                  {index === 0 && <h3>Client questions ({top.length})</h3>}
+                  {index === top.length && <h3>Additional questions ({qs.length - top.length})</h3>}
+                  <div className="row between">
+                    <button className="text-left" onClick={() => question(q)}>
+                      <small>
+                        {q.priority}
+                        {q.skipped ? ' · Skipped' : ''}
+                      </small>
+                      <p>{q.question}</p>
+                    </button>
+                    <button className="icon" aria-label={'Edit ' + q.title} onClick={() => editRow(q)}>
+                      <Pencil />
+                    </button>
+                  </div>
                 </div>
               ))}
             </>

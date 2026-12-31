@@ -220,6 +220,29 @@
 }
 .question-nav {
   padding: 13px 17px 16px;
+  border-top: 1px solid #edeef7;
+}
+.client-questions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #f8f7ff;
+  padding: 9px 15px;
+  font-size: 0.82rem;
+  color: #433595;
+}
+.client-questions .btn {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+.priority-list {
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cdc5fc transparent;
 }
 .tasks {
   padding-bottom: 14px;

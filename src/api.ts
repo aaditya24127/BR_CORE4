@@ -166,6 +166,10 @@ export async function analyse(p: Project) {
       )
     const covered =
       current.items.some((i) => i.id === 'br-review') ||
+      (current.items.some((i) => i.title === 'Timeline') &&
+        /\b(?:launch date|launch deadline|target launch|project deadline|go[- ]live date|when (?:should|must|will|do).{0,32}\blaunch)\b/i.test(
+          advice.topic + ' ' + advice.question,
+        )) ||
       current.items.some(
         (i) =>
           i.question.toLowerCase() === advice.question.toLowerCase() ||

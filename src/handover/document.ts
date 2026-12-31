@@ -2,6 +2,7 @@ import {
   agreedTasks,
   agreed,
   kindOf,
+  isPage,
   responsibilityOf,
   checklist,
   liveChecklist,
@@ -68,6 +69,7 @@ export function compile(
     )
   const rows = Object.entries(p.technical?.rows || {})
   const yes = rows.filter(([, r]) => r.status === 'Approved')
+  const technicalChecks = yes.map(([, r]) => r.criteria && r.title + ' — ' + r.criteria)
   const scope = confirmed.map(
     (q) =>
       q.title +
@@ -131,13 +133,10 @@ export function compile(
         .map((q) => q.question + ' — ' + (q.status === 'Confirmed' ? q.answer || q.detail : open)),
     ]),
     'Project scope': join([value(/^goal$/i), category('Deliverables'), category('Constraints'), no]),
-    'Required pages':
-      join(d?.pages.map((a) => a.name) || p.pages) ||
-      unique(
-        confirmed
-          .filter((i) => kindOf(i) === 'Deliverables' && /page|sections/i.test(i.title + ' ' + i.detail))
-          .map((i) => i.detail),
-      ),
+    'Required pages': unique([
+      ...(d?.pages.map((a) => a.name) || p.pages),
+      ...confirmed.filter(isPage).map((i) => i.answer || i.detail),
+    ]),
     Features: category('Features'),
     'Design style': p.skipDesign
       ? 'Skipped by client'
@@ -212,9 +211,12 @@ export function compile(
       ]) || 'None pending',
     'Roles and permissions': descriptions(['roles', 'auth', 'privacy']),
     'Edge cases': descriptions(['retry', 'recovery', 'charged', 'stock', 'refund', 'fan', 'slots']),
-    'Expected behaviour': join(yes.map(([, r]) => r.criteria && r.title + ' — ' + r.criteria)),
+    'Expected behaviour': join([value(/^(?:feature|form) behaviour$/i), ...technicalChecks]),
     'Deliverables checklist': checklist(p),
-    'Acceptance criteria': join(yes.map(([, r]) => r.criteria && r.title + ' — ' + r.criteria)),
+    'Acceptance criteria': join([
+      value(/^(?:definition of (?:completion|done)|acceptance criteria)$/i),
+      ...technicalChecks,
+    ]),
     Budget: value(/^budget$/i),
     'Target launch': unique(
       confirmed
